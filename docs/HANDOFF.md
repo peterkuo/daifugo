@@ -50,3 +50,9 @@ node .\webapp-kit\tools\publish-app.mjs daifugo --sync --queue
 1. 待 GitHub 建倉冷卻期解除後，執行上方一鍵補發布指令並登記 `webApps` 公開目錄。
 2. 實機補測 iOS Safari / Android Chrome 加入主畫面、雙裝置跨網 WebRTC P2P 與觸控長按手感。
 3. 轉正版（移除 `Beta` 標記）前執行 5 角色黑盒假人驗貨（Persona QA）。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/daifugo](https://github.com/peterkuo/daifugo)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/daifugo/](https://peterkuo.github.io/daifugo/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `e0cc3332612ea4f5268fdf00e5fcd7d9154f2077`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
