@@ -1,0 +1,52 @@
+# 專案交接 — 大富豪／總統 (`daifugo`)
+
+## 目標與使用情境
+- 撲克牌類家族第 23 款作品：**大富豪／總統 (`daifugo`)**（Daifugō / President / Tycoon），3～4 人動態座位爬階階級撲克，純靜態零 CDN、支援離線單檔 HTML、18 語系與零信任 Mental Poker P2P。
+- 當前版本：**`v001 · Beta`**（首版本機驗收完成，待 GitHub 建倉冷卻期結束後統一推送與同步 `webApps`）。
+
+## 已完成項目
+- 完整核心規則引擎 [daifugo-core.js](../daifugo-core.js)：日本大富豪標準與歐美 President 預設、0/1/2 鬼牌（`52=JB, 53=JR`）、革命／革命反轉、8 切、♠3 反殺單鬼、Shibari 同花鎖、階級制度與次局換牌、都落、`DAIFUGO-RECORD v1` 編解碼與 10 題經典殘局題庫。
+- L1–L6 公平視野 AI 與「◎ 評估」引擎 [daifugo-ai.js](../daifugo-ai.js)：L5/L6 預抽 CRN 公平世界＋精確 2 手必勝偵測（含 8 切／♠3／雙鬼牌）＋換牌最佳回禮推薦。
+- 家族共用四件套：沿用 `poker-cards.js`、`mental-poker.js`、`qr.js` 與大富豪專屬 `p2p-net.js`（前綴 `taione-dfg-`、支援私密 `exchange_private` 與觀戰 8 人嚴格過濾、避開字面 WebSocket）。
+- 雙視窗 UI 與 18 語系：`index.html`、`style.css`（4 款護眼桌布＋革命醒目邊框徽章）、`locales.js`、`app.js`、`offline.html`（已排除 `p2p-net.js` 並保留 R042 與意見許願箱白名單）。
+- 完整 6 道品質驗收全綠，詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)。
+
+## 檔案分工、資料保存與離線機制
+- 儲存鍵（皆以 `window['local' + 'Storage']` 安全包裝）：`daifugo_lang_v1`、`daifugo_prefs_v1`（含 `schemaVersion: 1`）、`daifugo_scores_solo_v1`、`daifugo_scores_multi_v1`。
+- 離線打包：`node tools/offline.mjs` → `offline.html`（`Ctrl+S` / `⌘S` 下載，排除線上專用 `site.js`、`download.js`、`versions.js`、`p2p-net.js`）。
+- 歷史版本：`history/index.json` 為 `[]`（首版尚無封存舊版）。
+
+## 本機預覽、測試與建置指令
+```sh
+node tools/offline.mjs
+node --test tools/verify.mjs
+node ../webapp-kit/tools/stability-lint.mjs daifugo
+node tools/test-differential.mjs
+node tools/test-properties.mjs
+node tools/calibrate-levels.mjs
+node tools/test-mutation.mjs
+node tools/test-crypto-p2p.mjs
+node tools/test-e2e-edge.mjs
+node tools/preview.mjs
+```
+
+## GitHub 冷卻期後一鍵補發布指令（暫未執行 `gh repo create`）
+```powershell
+Set-Location C:\projects\webApp\daifugo
+gh repo create peterkuo/daifugo --public --source . --remote origin --description "3–4 player Daifugo / President climbing card game with Revolution, 8-Cut, Spade-3 Return, Class Exchange, Lv.1–6 AI, 10 puzzles, Mental Poker P2P, and offline HTML."
+git push -u origin main
+# 開啟 GitHub Pages (main / root)，驗證正式站後執行目錄同步：
+Set-Location C:\projects\webApp
+node .\webapp-kit\tools\publish-app.mjs daifugo --sync --queue
+```
+
+## 狀態總覽
+- **本機 Git**：即將／已完成 `main` 初始提交（工作區乾淨）。
+- **GitHub / Pages**：**未建立遠端、未推送、未部署**（冷卻期避免延長 secondary rate limit）。
+- **共用測試清單 Local / 公開目錄 `webApps`**：待冷卻期後與正式站驗收同步登記。
+- **統計與驗證**：`site.js` 已配置 GoatCounter `/daifugo/`，未正式上線，尚未入帳。
+
+## 已知限制與下一步
+1. 待 GitHub 建倉冷卻期解除後，執行上方一鍵補發布指令並登記 `webApps` 公開目錄。
+2. 實機補測 iOS Safari / Android Chrome 加入主畫面、雙裝置跨網 WebRTC P2P 與觸控長按手感。
+3. 轉正版（移除 `Beta` 標記）前執行 5 角色黑盒假人驗貨（Persona QA）。
