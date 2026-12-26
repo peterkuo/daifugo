@@ -90,3 +90,12 @@ node .\webapp-kit\tools\publish-app.mjs daifugo --sync --queue
 - **驗證結果（全綠 0 error / 0 warn）**：
   - `node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs` 16/16 pass、`stability-lint.mjs daifugo` 0 error / 0 warn。
   - 10 題殘局牌譜往返測試全通、`test-differential.mjs`、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（0 console errors）與 `stability-smoke.mjs daifugo` 5/5 gates 全數通過。
+
+## UI / 版面共通規範對齊紀錄（2026-12-27，維持 `v002 · Beta`）
+- **桌機 >= 960px 左側 100% 全滿屏大牌桌**：`style.css` 新增 `@media (min-width: 960px)` CSS Grid ＋ `.workspace { display: contents }`，將 `.topbar` 收進右側欄（`308px–344px`）最上方，左側牌桌從頂到底滿屏延伸並自適應放大牌面（桌牌 `clamp(68px, min(7.2vw, 13.2vh), 108px)`、手牌 `clamp(64px, min(7.1vw, 12.8vh), 104px)`，重疊 `-0.42` 比例），手機直向 `390×844` 維持精簡頂列＋滿版牌桌＋底部 4 分頁與 0px 溢出。
+- **一致標示玩家所屬座位**：`locales.js` 全 18 語系補齊 `you` / `youSuffix` / `seatPrefix`，`app.js` `seatDisplayName()` 於單人與 P2P 一致輸出「`玩家 1（你）` / `Player 1 (You)`」（對齊牌桌座位、計分板、記牌區、出牌紀錄與結算明細），`index.html` 靜態預設文字同步對齊。
+- **Pointer-Events 隔離與互動細節**：`.pcard-svg`、`.seat-backs`、`.app-toast` 加上 `pointer-events: none` 防遮擋手牌與按鈕點擊。
+- **消滅偽按鈕與補齊結算關閉鍵**：評估面板右上角 `#evalStatusTag` 由 `<span>` 改為真正可點擊切換的 `<button>`（同步 `aria-pressed` 與 `.on` 樣式）；結算彈窗 `#roundResult` 補上低調右上角 `×` 關閉鍵（`#resultCloseBtn`，支援 RTL `inset-inline-end`），點擊後進入復盤橫幅以便檢視殘餘牌面再決定悔棋或重玩。
+- **驗證結果（全綠 0 error / 0 warn）**：
+  - `node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs` 16/16 pass、`stability-lint.mjs daifugo` 0 error / 0 warn。
+  - `node tools/test-e2e-edge.mjs` PASS（補齊桌機頂部對齊與牌寬 >=80px、0px 溢出、手牌 `elementFromPoint` hit-test、座位標示一致性、`#evalStatusTag` 按鈕切換、`#resultCloseBtn` 關閉與返回結算、手機 390×844 0px 溢出、0 console errors）。

@@ -320,7 +320,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .tiny-pill.warn { background: #b83227; color: #fff8f5; }
 .tiny-pill.ok { background: #2f7a53; color: #f4fbf7; }
-.seat-backs { display: flex; flex-wrap: nowrap; gap: 2px; min-height: 16px; overflow: hidden; }
+.seat-backs { display: flex; flex-wrap: nowrap; gap: 2px; min-height: 16px; overflow: hidden; pointer-events: none; }
 .pcard-mini-back {
   width: 11px;
   height: 16px;
@@ -497,7 +497,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   position: relative;
 }
 .hand-card-btn:first-child { margin-left: 0; }
-.hand-card-btn .pcard-svg { width: 100%; height: 100%; display: block; }
+.hand-card-btn .pcard-svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .hand-card-btn:hover { transform: translateY(-6px); z-index: 4; }
 .hand-card-btn.selected {
   transform: translateY(-14px);
@@ -511,7 +511,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .hand-card-btn:disabled { cursor: default; opacity: 0.85; }
 .hand-card-btn:focus-visible { outline: 2px solid #f0cf7b; border-radius: 7px; z-index: 8; }
 
-.pcard-svg { width: 100%; height: 100%; display: block; }
+.pcard-svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 
 /* Action Buttons */
 .hand-actions {
@@ -586,6 +586,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   z-index: 20;
 }
 .result-card {
+  position: relative;
   width: min(560px, 100%);
   max-height: 92%;
   overflow-y: auto;
@@ -598,7 +599,18 @@ button, select, input, textarea { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 10px;
 }
-.result-title { margin: 0; font-size: 1.2rem; }
+.result-close-btn {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 1.05rem;
+}
+.result-title { margin: 0; font-size: 1.2rem; padding-inline-end: 44px; }
 .result-sub { margin: 0; font-size: 0.86rem; color: var(--muted); }
 .result-crypto {
   font-size: 0.76rem;
@@ -611,7 +623,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .result-scores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 6px;
 }
 .res-score-row {
@@ -717,6 +729,18 @@ button, select, input, textarea { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.status-pill-btn {
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.status-pill-btn:hover { background: var(--bg); border-color: var(--accent); color: var(--ink); }
+.status-pill-btn.on { background: #d8ebe0; border-color: #8bb89d; color: #1f4d35; }
 .order-pill {
   background: var(--surface-2);
   padding: 1px 7px;
@@ -1146,6 +1170,71 @@ button, select, input, textarea { font: inherit; color: inherit; }
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   max-width: calc(100vw - 32px);
   text-align: center;
+  pointer-events: none;
+}
+
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .ctrl-select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .level-select { min-width: 72px; flex: 0 1 auto; }
+  .lang-select { flex: 1 1 0; min-width: 84px; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .table-felt {
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .pcard-mini-back { width: 13px; height: 19px; }
+  .table-play-area { min-height: clamp(104px, 16vh, 156px); gap: 6px; }
+  .table-card-wrap {
+    width: clamp(68px, min(7.2vw, 13.2vh), 108px);
+    height: auto;
+    aspect-ratio: 70 / 100;
+  }
+  .player-hand {
+    min-height: clamp(118px, 19.5vh, 174px);
+    padding: 18px 8px 6px;
+  }
+  .hand-card-btn {
+    width: clamp(64px, min(7.1vw, 12.8vh), 104px);
+    height: auto;
+    aspect-ratio: 70 / 100;
+    margin-left: calc(clamp(64px, min(7.1vw, 12.8vh), 104px) * -0.42);
+  }
+  .hand-card-btn:first-child { margin-left: 0; }
 }
 
 /* Mobile Responsive Layout (<= 959px) */
@@ -1248,7 +1337,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <div id="oppLeft" class="seat seat-left" data-pos="left">
               <div class="seat-chip">
                 <span class="class-badge" id="oppLeftClass" hidden></span>
-                <span class="seat-name" id="oppLeftName">Left</span>
+                <span class="seat-name" id="oppLeftName">Player 4</span>
                 <span class="seat-role" id="oppLeftRole">AI</span>
                 <span class="seat-count" id="oppLeftCount">13</span>
                 <span class="seat-score" id="oppLeftScore" dir="ltr">0</span>
@@ -1261,7 +1350,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <div id="oppTop" class="seat seat-top" data-pos="top">
               <div class="seat-chip">
                 <span class="class-badge" id="oppTopClass" hidden></span>
-                <span class="seat-name" id="oppTopName">Top</span>
+                <span class="seat-name" id="oppTopName">Player 3</span>
                 <span class="seat-role" id="oppTopRole">AI</span>
                 <span class="seat-count" id="oppTopCount">13</span>
                 <span class="seat-score" id="oppTopScore" dir="ltr">0</span>
@@ -1274,7 +1363,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <div id="oppRight" class="seat seat-right" data-pos="right">
               <div class="seat-chip">
                 <span class="class-badge" id="oppRightClass" hidden></span>
-                <span class="seat-name" id="oppRightName">Right</span>
+                <span class="seat-name" id="oppRightName">Player 2</span>
                 <span class="seat-role" id="oppRightRole">AI</span>
                 <span class="seat-count" id="oppRightCount">13</span>
                 <span class="seat-score" id="oppRightScore" dir="ltr">0</span>
@@ -1309,7 +1398,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <div id="selfSeat" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="class-badge" id="selfClass" hidden></span>
-                <span class="seat-name" id="selfName">You</span>
+                <span class="seat-name" id="selfName">Player 1 (You)</span>
                 <span class="seat-role" id="selfRole">Human</span>
                 <span class="seat-count" id="selfCount">13</span>
                 <span class="seat-score" id="selfScore" dir="ltr">0</span>
@@ -1345,6 +1434,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
           <!-- End-of-Round Showdown Overlay inside table -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -1440,7 +1530,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill status-pill-btn" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to see recommended plays, revolution timing, 8-cut / Spade-3 tactics, exchange advice, and win-rate estimates.</p>
@@ -1757,6 +1847,7 @@ const RELEASE = 'v002';
     leadPlayPrompt: 'Lead any valid combo (1–4 of a kind)',
     emptyTable: 'Open table — lead any valid combo',
     you: 'You',
+    youSuffix: ' (You)',
     human: 'Human',
     ai: 'AI',
     seatPrefix: 'Player',
@@ -2023,6 +2114,7 @@ const RELEASE = 'v002';
     leadPlayPrompt: '新回合領出（單張／對子／三條／四條）',
     emptyTable: '桌面已清空，請自由領出合法牌型',
     you: '你',
+    youSuffix: '（你）',
     human: '真人',
     ai: 'AI',
     seatPrefix: '玩家',
@@ -2285,6 +2377,9 @@ const RELEASE = 'v002';
     leadPlayPrompt: '新回合领出（单张／对子／三条／四条）',
     emptyTable: '桌面已清空，请自由领出合法牌型',
     clsDaihinmin: '大贫民',
+    you: '你',
+    youSuffix: '（你）',
+    seatPrefix: '玩家',
     clsHinmin: '贫民',
     clsFugo: '富豪',
     clsDaifugo: '大富豪',
@@ -2469,6 +2564,9 @@ const RELEASE = 'v002';
     tabTracker: 'カウンタ',
     tabRecord: '棋譜',
     tabEval: '評価',
+    you: 'あなた',
+    youSuffix: '（あなた）',
+    seatPrefix: 'プレイヤー',
     clsDaifugo: '大富豪',
     clsFugo: '富豪',
     clsHeimin: '平民',
@@ -2506,6 +2604,9 @@ const RELEASE = 'v002';
     tabTracker: '카드 기록',
     tabRecord: '기보',
     tabEval: '평가',
+    you: '나',
+    youSuffix: ' (나)',
+    seatPrefix: '플레이어',
     clsDaifugo: '대부호',
     clsFugo: '부호',
     clsHeimin: '평민',
@@ -2536,6 +2637,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Eval',
     newRound: '↺ Nueva',
     modeMenu: '☰ Modo',
+    you: 'Tú',
+    youSuffix: ' (Tú)',
+    seatPrefix: 'Jugador',
     tabTable: 'Mesa',
     tabTracker: 'Cartas',
     tabRecord: 'Registro',
@@ -2565,6 +2669,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Eval',
     newRound: '↺ Nova',
     modeMenu: '☰ Modo',
+    you: 'Você',
+    youSuffix: ' (Você)',
+    seatPrefix: 'Jogador',
     help: 'Ajuda',
     checkUpdate: 'Verificar e instalar atualizações',
     updates: 'Apps instalados atualizam manualmente. Toque em Verificar e instalar atualizações.',
@@ -2590,6 +2697,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Éval',
     newRound: '↺ Nouvelle',
     modeMenu: '☰ Mode',
+    you: 'Vous',
+    youSuffix: ' (Vous)',
+    seatPrefix: 'Joueur',
     help: 'Aide',
     checkUpdate: 'Vérifier et installer les mises à jour',
     updates: 'Les applis installées se mettent à jour manuellement. Appuyez sur Vérifier et installer les mises à jour.',
@@ -2615,6 +2725,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Analyse',
     newRound: '↺ Neue Runde',
     modeMenu: '☰ Modus',
+    you: 'Du',
+    youSuffix: ' (Du)',
+    seatPrefix: 'Spieler',
     help: 'Hilfe',
     checkUpdate: 'Nach Updates suchen und installieren',
     updates: 'Installierte Apps werden manuell aktualisiert. Tippe auf Nach Updates suchen und installieren.',
@@ -2640,6 +2753,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Valuta',
     newRound: '↺ Nuova',
     modeMenu: '☰ Modalità',
+    you: 'Tu',
+    youSuffix: ' (Tu)',
+    seatPrefix: 'Giocatore',
     help: 'Guida',
     checkUpdate: 'Controlla e installa aggiornamenti',
     updates: 'Le app installate si aggiornano manualmente. Tocca Controlla e installa aggiornamenti.',
@@ -2665,6 +2781,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Оценка',
     newRound: '↺ Новая',
     modeMenu: '☰ Режим',
+    you: 'Вы',
+    youSuffix: ' (Вы)',
+    seatPrefix: 'Игрок',
     help: 'Справка',
     checkUpdate: 'Проверить и установить обновления',
     updates: 'Установленные приложения обновляются вручную. Нажмите Проверить и установить обновления.',
@@ -2690,6 +2809,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Değer',
     newRound: '↺ Yeni El',
     modeMenu: '☰ Mod',
+    you: 'Sen',
+    youSuffix: ' (Sen)',
+    seatPrefix: 'Oyuncu',
     help: 'Yardım',
     checkUpdate: 'Güncellemeleri kontrol et ve yükle',
     updates: 'Yüklü uygulamalar elle güncellenir. Güncellemeleri kontrol et ve yükle düğmesine dokunun.',
@@ -2715,6 +2837,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ تقييم',
     newRound: '↺ جولة جديدة',
     modeMenu: '☰ الوضع',
+    you: 'أنت',
+    youSuffix: ' (أنت)',
+    seatPrefix: 'لاعب',
     tabTable: 'الطاولة',
     tabTracker: 'العدّاد',
     tabRecord: 'السجل',
@@ -2744,6 +2869,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ मूल्यांकन',
     newRound: '↺ नया राउंड',
     modeMenu: '☰ मोड',
+    you: 'आप',
+    youSuffix: ' (आप)',
+    seatPrefix: 'खिलाड़ी',
     help: 'सहायता',
     checkUpdate: 'अपडेट जांचें और इंस्टॉल करें',
     updates: 'इंस्टॉल किए गए ऐप मैनुअल रूप से अपडेट होते हैं। अपडेट जांचें और इंस्टॉल करें पर टैप करें।',
@@ -2769,6 +2897,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ মূল্যায়ন',
     newRound: '↺ নতুন রাউন্ড',
     modeMenu: '☰ মোড',
+    you: 'আপনি',
+    youSuffix: ' (আপনি)',
+    seatPrefix: 'খেলোয়াড়',
     help: 'সহায়তা',
     checkUpdate: 'আপডেট পরীক্ষা ও ইনস্টল করুন',
     updates: 'ইনস্টল করা অ্যাপ ম্যানুয়ালি আপডেট হয়। আপডেট পরীক্ষা ও ইনস্টল করুন ট্যাপ করুন।',
@@ -2794,6 +2925,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Eval',
     newRound: '↺ Ronde Baru',
     modeMenu: '☰ Mode',
+    you: 'Anda',
+    youSuffix: ' (Anda)',
+    seatPrefix: 'Pemain',
     help: 'Bantuan',
     checkUpdate: 'Periksa dan pasang pembaruan',
     updates: 'Aplikasi terpasang diperbarui manual. Ketuk Periksa dan pasang pembaruan.',
@@ -2819,6 +2953,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ Đánh giá',
     newRound: '↺ Ván mới',
     modeMenu: '☰ Chế độ',
+    you: 'Bạn',
+    youSuffix: ' (Bạn)',
+    seatPrefix: 'Người chơi',
     help: 'Hướng dẫn',
     checkUpdate: 'Kiểm tra và cài bản cập nhật',
     updates: 'Ứng dụng đã cài được cập nhật thủ công. Chạm Kiểm tra và cài bản cập nhật.',
@@ -2844,6 +2981,9 @@ const RELEASE = 'v002';
     evalBtn: '◎ ประเมิน',
     newRound: '↺ รอบใหม่',
     modeMenu: '☰ โหมด',
+    you: 'คุณ',
+    youSuffix: ' (คุณ)',
+    seatPrefix: 'ผู้เล่น',
     help: 'วิธีเล่น',
     checkUpdate: 'ตรวจสอบและติดตั้งการอัปเดต',
     updates: 'แอปที่ติดตั้งจะอัปเดตด้วยตนเอง แตะ ตรวจสอบและติดตั้งการอัปเดต เพื่อตรวจเวอร์ชันล่าสุด',
@@ -6565,9 +6705,10 @@ const RELEASE = 'v002';
   }
 
   function seatDisplayName(seat) {
-    if (app.playMode === 'solo' && seat === 0) return tr('you');
-    if (app.playMode === 'p2p' && seat === app.p2pLocalSeat) return tr('you') + ' (P' + (seat + 1) + ')';
-    return tr('seatPrefix') + ' ' + (seat + 1);
+    const base = tr('seatPrefix') + ' ' + (seat + 1);
+    if (app.playMode === 'solo' && seat === 0) return base + tr('youSuffix');
+    if (app.playMode === 'p2p' && seat === app.p2pLocalSeat) return base + tr('youSuffix');
+    return base;
   }
 
   function classBadgeInfo(clsIdx, playerCount) {
@@ -7811,6 +7952,8 @@ const RELEASE = 'v002';
     const body = document.getElementById('evalBody');
     if (!pill || !body) return;
     pill.textContent = app.evalEnabled ? tr('evalOn') : tr('evalOff');
+    pill.setAttribute('aria-pressed', String(app.evalEnabled));
+    pill.classList.toggle('on', app.evalEnabled);
     if (!app.evalEnabled) {
       body.innerHTML = '';
       const p = document.createElement('p');
@@ -8430,6 +8573,8 @@ const RELEASE = 'v002';
     document.getElementById('mUndoBtn').onclick = requestUndo;
     document.getElementById('redoBtn').onclick = requestForward;
     document.getElementById('evalToggleBtn').onclick = toggleEval;
+    const evalStatusBtn = document.getElementById('evalStatusTag');
+    if (evalStatusBtn) evalStatusBtn.onclick = toggleEval;
     const roomPillBtn = document.getElementById('p2pRoomPill');
     if (roomPillBtn) {
       roomPillBtn.onclick = () => safeClipboard(buildShareUrl());
@@ -8498,6 +8643,13 @@ const RELEASE = 'v002';
       if (app.playMode === 'p2p' && app.p2pIsHost) startP2PRound();
       else startNewRound({ keepClasses: !app.activePuzzleId });
     };
+    const resultCloseBtn = document.getElementById('resultCloseBtn');
+    if (resultCloseBtn) {
+      resultCloseBtn.onclick = () => {
+        app.isReviewing = true;
+        renderAll();
+      };
+    }
     document.getElementById('resultReplayBtn').onclick = () => {
       app.isReviewing = true;
       renderAll();

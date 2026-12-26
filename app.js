@@ -276,9 +276,10 @@
   }
 
   function seatDisplayName(seat) {
-    if (app.playMode === 'solo' && seat === 0) return tr('you');
-    if (app.playMode === 'p2p' && seat === app.p2pLocalSeat) return tr('you') + ' (P' + (seat + 1) + ')';
-    return tr('seatPrefix') + ' ' + (seat + 1);
+    const base = tr('seatPrefix') + ' ' + (seat + 1);
+    if (app.playMode === 'solo' && seat === 0) return base + tr('youSuffix');
+    if (app.playMode === 'p2p' && seat === app.p2pLocalSeat) return base + tr('youSuffix');
+    return base;
   }
 
   function classBadgeInfo(clsIdx, playerCount) {
@@ -1522,6 +1523,8 @@
     const body = document.getElementById('evalBody');
     if (!pill || !body) return;
     pill.textContent = app.evalEnabled ? tr('evalOn') : tr('evalOff');
+    pill.setAttribute('aria-pressed', String(app.evalEnabled));
+    pill.classList.toggle('on', app.evalEnabled);
     if (!app.evalEnabled) {
       body.innerHTML = '';
       const p = document.createElement('p');
@@ -2141,6 +2144,8 @@
     document.getElementById('mUndoBtn').onclick = requestUndo;
     document.getElementById('redoBtn').onclick = requestForward;
     document.getElementById('evalToggleBtn').onclick = toggleEval;
+    const evalStatusBtn = document.getElementById('evalStatusTag');
+    if (evalStatusBtn) evalStatusBtn.onclick = toggleEval;
     const roomPillBtn = document.getElementById('p2pRoomPill');
     if (roomPillBtn) {
       roomPillBtn.onclick = () => safeClipboard(buildShareUrl());
@@ -2209,6 +2214,13 @@
       if (app.playMode === 'p2p' && app.p2pIsHost) startP2PRound();
       else startNewRound({ keepClasses: !app.activePuzzleId });
     };
+    const resultCloseBtn = document.getElementById('resultCloseBtn');
+    if (resultCloseBtn) {
+      resultCloseBtn.onclick = () => {
+        app.isReviewing = true;
+        renderAll();
+      };
+    }
     document.getElementById('resultReplayBtn').onclick = () => {
       app.isReviewing = true;
       renderAll();

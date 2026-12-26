@@ -137,29 +137,73 @@ try {
   // 1. Desktop 1280x800 check + full button liveness
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await navigate(baseUrl + '?lang=zh-TW');
-  const desk = await evalJs(`({
-    title: document.title,
-    ver: document.getElementById('version')?.textContent,
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
-    cards: document.querySelectorAll('#playerHand .hand-card-btn').length,
-    revHidden: document.getElementById('revBadge').hidden,
-    hasFeedback: Boolean(document.getElementById('feedbackLink')?.href.includes('feedback/?app=daifugo'))
-  })`);
+  const desk = await evalJs(`(() => {
+    const tableRect = document.getElementById('tableFelt').getBoundingClientRect();
+    const topbarRect = document.querySelector('.topbar').getBoundingClientRect();
+    const cardBtns = [...document.querySelectorAll('#playerHand .hand-card-btn')];
+    const lastCard = cardBtns[cardBtns.length - 1];
+    const lastRect = lastCard ? lastCard.getBoundingClientRect() : null;
+    const hitEl = lastRect ? document.elementFromPoint(lastRect.left + lastRect.width * 0.5, lastRect.top + lastRect.height * 0.5) : null;
+    const sbFirst = document.querySelector('#scoreboardGrid .sb-name')?.textContent || '';
+    const oppNames = ['oppLeftName', 'oppTopName', 'oppRightName'].map(id => document.getElementById(id)?.textContent || '');
+    return {
+      title: document.title,
+      ver: document.getElementById('version')?.textContent,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      cards: cardBtns.length,
+      cardW: lastRect ? Math.round(lastRect.width) : 0,
+      cardHitOk: Boolean(hitEl && lastCard && (hitEl === lastCard || lastCard.contains(hitEl))),
+      tableTop: Math.round(tableRect.top),
+      tableHeight: Math.round(tableRect.height),
+      tableRight: Math.round(tableRect.right),
+      topbarTop: Math.round(topbarRect.top),
+      topbarLeft: Math.round(topbarRect.left),
+      selfName: document.getElementById('selfName')?.textContent || '',
+      sbFirst,
+      oppNames,
+      revHidden: document.getElementById('revBadge').hidden,
+      hasFeedback: Boolean(document.getElementById('feedbackLink')?.href.includes('feedback/?app=daifugo'))
+    };
+  })()`);
   assert.equal(desk.title, '大富豪／總統');
   assert.match(desk.ver, /^v\d{3,} · Beta by TaiOne$/);
-  assert.ok(desk.overflow <= 1, 'Desktop overflow: ' + desk.overflow);
+  assert.ok(desk.overflow <= 0, 'Desktop overflow: ' + desk.overflow);
+  assert.ok(Math.abs(desk.tableTop - desk.topbarTop) <= 2, 'Desktop felt table top must align with topbar: ' + JSON.stringify(desk));
+  assert.ok(desk.topbarLeft >= desk.tableRight - 2, 'Desktop topbar must be inside right sidebar: ' + JSON.stringify(desk));
+  assert.ok(desk.tableHeight >= 700, 'Desktop felt table should span full height, got ' + desk.tableHeight);
+  assert.ok(desk.cardW >= 80, 'Desktop cards should scale up comfortably (>=80px), got ' + desk.cardW);
+  assert.equal(desk.cardHitOk, true, 'Hand card hit-test failed');
+  assert.equal(desk.selfName, '玩家 1（你）', 'Self seat must show explicit player number + you');
+  assert.equal(desk.sbFirst, '玩家 1（你）', 'Scoreboard must match explicit self seat label');
+  assert.deepEqual(desk.oppNames.slice().sort(), ['玩家 2', '玩家 3', '玩家 4'], 'Opponent seat labels mismatch');
   assert.ok(desk.cards >= 13, 'Expected >=13 cards in hand, got ' + desk.cards);
   assert.equal(desk.hasFeedback, true);
 
-  // Test Eval toggle switches desktop side tab & shows recommendations
+  // Test Eval toggle switches desktop side tab & #evalStatusTag is a real interactive <button>
   await evalJs(`document.getElementById('evalToggleBtn').click()`);
   await wait(150);
   const evalState = await evalJs(`({
     sideTab: document.getElementById('paneSide').dataset.sideTab,
-    items: document.querySelectorAll('#evalBody .eval-item').length
+    items: document.querySelectorAll('#evalBody .eval-item').length,
+    tagName: document.getElementById('evalStatusTag').tagName,
+    pressed: document.getElementById('evalStatusTag').getAttribute('aria-pressed')
   })`);
   assert.equal(evalState.sideTab, 'eval');
   assert.ok(evalState.items >= 1, 'Eval produced no items');
+  assert.equal(evalState.tagName, 'BUTTON', '#evalStatusTag must be a real <button>');
+  assert.equal(evalState.pressed, 'true', '#evalStatusTag aria-pressed should be true when eval enabled');
+  await evalJs(`document.getElementById('evalStatusTag').click()`);
+  await wait(120);
+  const evalOffByPill = await evalJs(`({
+    pressed: document.getElementById('evalStatusTag').getAttribute('aria-pressed'),
+    hasEnableCta: Boolean(document.getElementById('evalEnableBtn'))
+  })`);
+  assert.equal(evalOffByPill.pressed, 'false', 'Clicking #evalStatusTag failed to turn off eval');
+  assert.equal(evalOffByPill.hasEnableCta, true, 'Turning off eval should restore #evalEnableBtn');
+  await evalJs(`document.getElementById('evalStatusTag').click()`);
+  await wait(120);
+  const evalOnByPill = await evalJs(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`);
+  assert.equal(evalOnByPill, 'true', 'Clicking #evalStatusTag failed to turn eval back on');
 
   // Test Share dialog renders real QR <svg>
   await evalJs(`document.getElementById('shareBtn').click()`);
@@ -195,6 +239,53 @@ try {
   await wait(120);
   const afterUndo = await evalJs(`document.getElementById('revBadge').hidden`);
   assert.equal(afterUndo, true, 'Undo did not revert Revolution');
+
+  // Test Round Result × close button via puzzle p09-miyako-ochi (S8 -> SA -> quick AI finish)
+  await evalJs(`document.getElementById('puzzleBtn').click()`);
+  await wait(120);
+  await evalJs(`document.querySelectorAll('#puzzleList .puzzle-card button')[8].click()`);
+  await wait(150);
+  await evalJs(`(() => {
+    const b = [...document.querySelectorAll('#playerHand .hand-card-btn')].find(x => x.getAttribute('aria-label').includes('8'));
+    if (b) b.click();
+  })()`);
+  await wait(80);
+  await evalJs(`document.getElementById('playBtn').click()`);
+  await wait(160);
+  await evalJs(`(() => {
+    const b = [...document.querySelectorAll('#playerHand .hand-card-btn')][0];
+    if (b) b.click();
+  })()`);
+  await wait(80);
+  await evalJs(`document.getElementById('playBtn').click()`);
+  let resultShown = false;
+  for (let i = 0; i < 25; i++) {
+    await wait(250);
+    resultShown = await evalJs(`!document.getElementById('roundResult').hidden`);
+    if (resultShown) break;
+  }
+  assert.equal(resultShown, true, 'Round result did not appear after p09 win');
+  const resText = await evalJs(`({
+    headline: document.getElementById('resultHeadline').textContent,
+    scores: document.getElementById('resultScores').textContent,
+    showdown: document.getElementById('showdownDetails').textContent
+  })`);
+  assert.ok(resText.headline.includes('玩家 1（你）'), 'Result headline missing 玩家 1（你）: ' + resText.headline);
+  assert.ok(resText.scores.includes('玩家 1（你）'), 'Result scores missing 玩家 1（你）: ' + resText.scores);
+  assert.ok(resText.showdown.includes('玩家 1（你）'), 'Showdown missing 玩家 1（你）: ' + resText.showdown);
+  await evalJs(`document.getElementById('resultCloseBtn').click()`);
+  await wait(120);
+  const closedOk = await evalJs(`({
+    resHidden: document.getElementById('roundResult').hidden,
+    reviewVisible: !document.getElementById('reviewBanner').hidden
+  })`);
+  assert.equal(closedOk.resHidden, true, '#resultCloseBtn did not hide #roundResult');
+  assert.equal(closedOk.reviewVisible, true, 'Review banner should show after closing result modal');
+  await evalJs(`document.getElementById('exitReviewBtn').click()`);
+  await wait(100);
+  assert.equal(await evalJs(`!document.getElementById('roundResult').hidden`), true, '#exitReviewBtn should reopen #roundResult');
+  await evalJs(`document.getElementById('resultCloseBtn').click()`);
+  await wait(100);
 
   // Test Record I/O modal export + restore
   await evalJs(`document.getElementById('ioBtn').click()`);
@@ -254,7 +345,7 @@ try {
     await evalJs(`document.querySelector('.mobile-tabs .tab-btn[data-tab-target="${tab}"]').click()`);
     await wait(100);
     const mobOv = await evalJs(`document.documentElement.scrollWidth - window.innerWidth`);
-    assert.ok(mobOv <= 1, `Mobile overflow on tab ${tab}: ${mobOv}`);
+    assert.ok(mobOv <= 0, `Mobile overflow on tab ${tab}: ${mobOv}`);
   }
   await evalJs(`document.querySelector('.mobile-tabs .tab-btn[data-tab-target="table"]').click()`);
   await wait(100);

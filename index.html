@@ -72,7 +72,7 @@
             <div id="oppLeft" class="seat seat-left" data-pos="left">
               <div class="seat-chip">
                 <span class="class-badge" id="oppLeftClass" hidden></span>
-                <span class="seat-name" id="oppLeftName">Left</span>
+                <span class="seat-name" id="oppLeftName">Player 4</span>
                 <span class="seat-role" id="oppLeftRole">AI</span>
                 <span class="seat-count" id="oppLeftCount">13</span>
                 <span class="seat-score" id="oppLeftScore" dir="ltr">0</span>
@@ -85,7 +85,7 @@
             <div id="oppTop" class="seat seat-top" data-pos="top">
               <div class="seat-chip">
                 <span class="class-badge" id="oppTopClass" hidden></span>
-                <span class="seat-name" id="oppTopName">Top</span>
+                <span class="seat-name" id="oppTopName">Player 3</span>
                 <span class="seat-role" id="oppTopRole">AI</span>
                 <span class="seat-count" id="oppTopCount">13</span>
                 <span class="seat-score" id="oppTopScore" dir="ltr">0</span>
@@ -98,7 +98,7 @@
             <div id="oppRight" class="seat seat-right" data-pos="right">
               <div class="seat-chip">
                 <span class="class-badge" id="oppRightClass" hidden></span>
-                <span class="seat-name" id="oppRightName">Right</span>
+                <span class="seat-name" id="oppRightName">Player 2</span>
                 <span class="seat-role" id="oppRightRole">AI</span>
                 <span class="seat-count" id="oppRightCount">13</span>
                 <span class="seat-score" id="oppRightScore" dir="ltr">0</span>
@@ -133,7 +133,7 @@
             <div id="selfSeat" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="class-badge" id="selfClass" hidden></span>
-                <span class="seat-name" id="selfName">You</span>
+                <span class="seat-name" id="selfName">Player 1 (You)</span>
                 <span class="seat-role" id="selfRole">Human</span>
                 <span class="seat-count" id="selfCount">13</span>
                 <span class="seat-score" id="selfScore" dir="ltr">0</span>
@@ -169,6 +169,7 @@
           <!-- End-of-Round Showdown Overlay inside table -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -264,7 +265,7 @@
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill status-pill-btn" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to see recommended plays, revolution timing, 8-cut / Spade-3 tactics, exchange advice, and win-rate estimates.</p>
