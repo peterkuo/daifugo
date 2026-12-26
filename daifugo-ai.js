@@ -164,7 +164,7 @@
   }
 
   // Count how many distinct suit combos we need to evaluate (dedup equivalent plays)
-  function dedupPlaysForSearch(plays, rules, lockedSuits, tablePlay, hand) {
+  function dedupPlaysForSearch(plays, rules, lockedSuits, tablePlay, hand, revolution) {
     if (plays.length <= 14) return plays;
     const map = new Map();
     for (let i = 0; i < plays.length; i++) {
@@ -178,7 +178,7 @@
     // Keep winning 1-turn play always included
     if (hand.length <= 4) {
       const full = Core.classifyPlay(hand);
-      if (full && Core.canBeat(full, tablePlay, rules, false, lockedSuits) && !out.some(x => x.cards.length === full.cards.length)) {
+      if (full && Core.canBeat(full, tablePlay, rules, Boolean(revolution), lockedSuits) && !out.some(x => x.cards.length === full.cards.length)) {
         out.push(full);
       }
     }
@@ -596,7 +596,7 @@
     const unseenJokers = countUnseenJokers(v);
     const threat = maxOpponentThreat(v);
     const baseScore = scoreHand(v.hand, v.rules, v.revolution, unseenJokers);
-    const candidates = dedupPlaysForSearch(legal, v.rules, v.lockedSuits, v.tablePlay, v.hand);
+    const candidates = dedupPlaysForSearch(legal, v.rules, v.lockedSuits, v.tablePlay, v.hand, v.revolution);
 
     // Always allow Pass as an option when following
     const actionList = candidates.slice();

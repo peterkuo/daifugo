@@ -36,6 +36,7 @@
   function filterForSpectator(msg) {
     if (!msg || typeof msg !== 'object') return null;
     if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg)) return null;
+    if (msg.type === 'mp_card_key' && msg.scope !== 'public') return null;
     if (
       msg.type === 'private_hand' ||
       msg.type === 'mp_hole_key_private' ||
@@ -48,8 +49,23 @@
     if (msg.type === 'state_sync' && msg.state && typeof msg.state === 'object') {
       const safeState = Object.assign({}, msg.state);
       if (Array.isArray(safeState.hands)) {
+        safeState.handCounts = Array.isArray(safeState.handCounts)
+          ? safeState.handCounts.slice()
+          : safeState.hands.map(h => Array.isArray(h) ? h.length : 0);
         safeState.hands = safeState.hands.map(() => []);
       }
+      if (safeState.phase !== 'finished') {
+        safeState.initialDeal = null;
+        safeState.cryptoProof = null;
+        if (Array.isArray(safeState.exchangeLog)) {
+          safeState.exchangeLog = safeState.exchangeLog.map(e => Object.assign({}, e, {
+            tribute: Array.isArray(e.tribute) ? e.tribute.map(() => -1) : [],
+            ret: Array.isArray(e.ret) ? e.ret.map(() => -1) : []
+          }));
+        }
+      }
+      if ('seed' in safeState) safeState.seed = null;
+      safeState.seenReqIds = [];
       if (safeState.pendingExchange && typeof safeState.pendingExchange === 'object') {
         safeState.pendingExchange = Object.assign({}, safeState.pendingExchange, {
           tributes: {},
@@ -357,12 +373,13 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }
       this.conns.clear();
       this.spectatorIds.clear();
+      this.seenMsgIds.clear();
       if (this.bc) { try { this.bc.close(); } catch { /* ignore */ } this.bc = null; }
       if (this.ws) { try { this.ws.close(); } catch { /* ignore */ } this.ws = null; }
     }

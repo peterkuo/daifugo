@@ -56,3 +56,18 @@ node .\webapp-kit\tools\publish-app.mjs daifugo --sync --queue
 - **正式網址 / Pages**：[https://peterkuo.github.io/daifugo/](https://peterkuo.github.io/daifugo/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `e0cc3332612ea4f5268fdf00e5fcd7d9154f2077`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## 七點式靜態審查與 1,000 局本機壓測紀錄（2026-12-26）
+- **新增工具**：`tools/state-test.mjs`（匯入 `shared-invariants.mjs`，涵蓋 10% 重複 `reqId` 冪等、10% 舊 `seq` 亂序丟棄、5% 斷線重連 `controllerEpoch` 切換、每 5 步序列化往返與深度資訊隔離、全牌守恆／零和整數、每局 `DAIFUGO-RECORD v1` 往返及每百局記憶體監控）。
+- **最小局部 Diff 修復（10 項）**：
+  1. `daifugo-core.js`：`normalizeRules` 擋除 falsy `jokerCount`（`null`/`''`/`false`）誤轉 0；`createRound` 以 `Number.isFinite` 淨化 `scores` 與 `roundNumber`。
+  2. `daifugo-core.js`：新增純 JSON `seq`、`controllerEpoch`、`seenReqIds`（上限 200）與統一 `applyAction()`（冪等／亂序／控制權檢查置於終局判斷之前、驗證 `Number.isInteger(seat)`），並補單一出口 `sanitizeStateForPlayer()`（遮蔽他家手牌、清 `initialDeal`／局中 `cryptoProof`／`seenReqIds`／`seed`／他組 `exchangeLog` 與未完成之 `pendingExchange.returns`）。
+  3. `daifugo-ai.js`：修復 `dedupPlaysForSearch` 硬編碼 `revolution = false` 忽略革命狀態的潛在非法出牌缺陷。
+  4. `p2p-net.js`：`filterForSpectator` 同步清除 `initialDeal`、局中 `cryptoProof`、`exchangeLog`、`seenReqIds` 與未載入 `MentalPoker` 時之 `mp_card_key`，保留 `handCounts` 避免觀戰端恆顯示 0 張，`close()` 清零 `heartbeatTimer` 與 `seenMsgIds`。
+  5. `app.js`：`broadcastP2PState` 改走 `Core.sanitizeStateForPlayer` 並附 `(roundNumber, seq, controllerEpoch)`；`applyRemoteStateSync` 擋舊 `(roundNumber, seq)` 亂序包；房主 `onMessage` 改經 `Core.applyAction` 並於客端請求附 `reqId`/`seq`/`controllerEpoch`；Undo/Redo 維持遞增 `seq`/`controllerEpoch`；`scheduleNextStep` 逾時二次校驗 `(epoch, turnSeq)`。
+  6. `app.js`：`onPeerJoin`/`onPeerLeave` 清除舊重連計時器並於交棒遞增 `controllerEpoch`；`disconnectBtn` 重設單機座位／視角並偵測遮罩手牌重開；`startNewRound` 於 P2P 局中重開遞增 `roundNumber` 防客端誤丟新局；`undoReqDialog` 關閉清 `pendingUndoResolve`；`renderEvaluation`／`mobileEvalBar` 同步擋 `curtainActive` 與遮罩手牌；`getSeatHandCount` 改讀 `handCounts`；`handleRoundFinish` 防 Undo 重完重複計局。
+- **驗證結果（全綠 0 error）**：
+  - `node tools/state-test.mjs` → `PASS: [daifugo] 1000 games, 0 errors`（另以 `--expose-gc` 50MB 門檻通過；無 GC 曲線實測每百局 7.1–13.8 MB 無洩漏）。
+  - `node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs` 16/16 pass、`stability-lint.mjs daifugo` 0 error / 0 warn。
+  - 回歸測試：`test-differential.mjs`、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-mutation.mjs` (12/12 KILLED)、`test-e2e-edge.mjs` 全數通過（0 console errors）。
+- `[KNOWN_BUGS_CANDIDATE]` [P2P 局中重開 seq/roundNumber 撞號 & 牌譜初始手牌側漏] 房主於未結算時重開新局若沿用尚未遞增的 `bucket.rounds` 並歸零 `seq`，客端會把整場新局封包當舊局丟棄；且為匯出牌譜而在 `state` 保存的 `initialDeal` 若未於出口過濾器同步清除，會外洩所有玩家初始手牌 -> P2P 房主重開新局必強制遞增 `roundNumber`（或獨立 `syncEpoch`），且 `sanitizeStateForPlayer` 與觀戰過濾器必同步清除 `initialDeal` 與未公開之 `pendingExchange.returns`。

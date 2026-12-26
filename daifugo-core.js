@@ -100,7 +100,10 @@
   function normalizeRules(input) {
     const opts = input || {};
     const playerCount = opts.playerCount === 3 ? 3 : 4;
-    const rawJokers = Number(opts.jokerCount);
+    const rawVal = opts.jokerCount;
+    const rawJokers = (rawVal === undefined || rawVal === null || rawVal === '' || typeof rawVal === 'boolean')
+      ? NaN
+      : Number(rawVal);
     const jokerCount = rawJokers === 0 ? 0 : rawJokers === 2 ? 2 : 1;
     const r = {
       playerCount,
@@ -428,7 +431,10 @@
       initialDeal: state.initialDeal ? state.initialDeal.map(h => h.slice()) : null,
       cryptoProof: state.cryptoProof || null,
       cryptoVerified: Boolean(state.cryptoVerified),
-      winnerSeat: state.winnerSeat
+      winnerSeat: state.winnerSeat,
+      seq: Number.isInteger(state.seq) && state.seq >= 0 ? state.seq : 0,
+      controllerEpoch: Number.isInteger(state.controllerEpoch) && state.controllerEpoch >= 0 ? state.controllerEpoch : 0,
+      seenReqIds: Array.isArray(state.seenReqIds) ? state.seenReqIds.slice() : []
     };
   }
 
@@ -437,8 +443,10 @@
     const rules = normalizeRules(o.rules);
     const n = rules.playerCount;
     const prevClasses = Array.isArray(o.prevClasses) && o.prevClasses.length === n ? o.prevClasses.slice() : null;
-    const prevScores = Array.isArray(o.scores) && o.scores.length === n ? o.scores.map(x => normalizeZero(Number(x) || 0)) : new Array(n).fill(0);
-    const roundNumber = Number(o.roundNumber) >= 1 ? Math.floor(Number(o.roundNumber)) : 1;
+    const toSafeInt = x => (typeof x !== 'boolean' && x !== null && x !== '' && Number.isFinite(Number(x))) ? normalizeZero(Math.trunc(Number(x))) : 0;
+    const prevScores = Array.isArray(o.scores) && o.scores.length === n ? o.scores.map(toSafeInt) : new Array(n).fill(0);
+    const rawRound = Number(o.roundNumber);
+    const roundNumber = Number.isFinite(rawRound) && rawRound >= 1 ? Math.floor(rawRound) : 1;
 
     let hands;
     if (Array.isArray(o.hands) && o.hands.length === n) {
@@ -508,7 +516,10 @@
       initialDeal: hands.map(h => h.slice()),
       cryptoProof: o.cryptoProof || null,
       cryptoVerified: Boolean(o.cryptoVerified),
-      winnerSeat: -1
+      winnerSeat: -1,
+      seq: 0,
+      controllerEpoch: 0,
+      seenReqIds: []
     };
 
     if (o.revolution) state.revolution = true;
@@ -562,6 +573,7 @@
     const next = cloneState(state);
     next.pendingExchange.returns[seat] = cards.slice().sort((a, b) => a - b);
     applyExchangeIfComplete(next);
+    next.seq = (Number.isInteger(state.seq) && state.seq >= 0 ? state.seq : 0) + 1;
     return { ok: true, state: next, completed: next.phase === 'playing' };
   }
 
@@ -712,6 +724,7 @@
       next.currentTurn = nextActiveSeat(next, seat);
     }
 
+    next.seq = (Number.isInteger(state.seq) && state.seq >= 0 ? state.seq : 0) + 1;
     return { ok: true, state: next, events: fired };
   }
 
@@ -766,7 +779,107 @@
       }
     }
 
+    next.seq = (Number.isInteger(state.seq) && state.seq >= 0 ? state.seq : 0) + 1;
     return { ok: true, state: next };
+  }
+
+  function applyAction(state, action) {
+    if (!state || !action || typeof action !== 'object') {
+      return { ok: false, error: 'invalid_action', state };
+    }
+    const curSeq = Number.isInteger(state.seq) && state.seq >= 0 ? state.seq : 0;
+    const curEpoch = Number.isInteger(state.controllerEpoch) && state.controllerEpoch >= 0 ? state.controllerEpoch : 0;
+    const reqId = (typeof action.reqId === 'string' && action.reqId.length > 0) ? action.reqId : null;
+    if (reqId && Array.isArray(state.seenReqIds) && state.seenReqIds.includes(reqId)) {
+      return { ok: true, state, duplicate: true };
+    }
+    if (typeof action.seq === 'number' && Number.isFinite(action.seq) && action.seq < curSeq) {
+      return { ok: true, state, stale: true };
+    }
+    if (typeof action.controllerEpoch === 'number' && Number.isFinite(action.controllerEpoch) && action.controllerEpoch < curEpoch) {
+      return { ok: true, state, staleEpoch: true };
+    }
+
+    const recordReq = st => {
+      if (!reqId) return st;
+      const list = Array.isArray(st.seenReqIds) ? st.seenReqIds.slice() : [];
+      list.push(reqId);
+      if (list.length > 200) list.splice(0, list.length - 200);
+      st.seenReqIds = list;
+      return st;
+    };
+
+    if (action.type === 'takeover') {
+      const next = cloneState(state);
+      next.controllerEpoch = curEpoch + 1;
+      next.seq = curSeq + 1;
+      recordReq(next);
+      return { ok: true, state: next };
+    }
+
+    if (!Number.isInteger(action.seat)) {
+      return { ok: false, error: 'invalid_seat', state };
+    }
+
+    let res;
+    if (action.type === 'play') {
+      res = applyPlay(state, action.seat, action.cards);
+    } else if (action.type === 'pass') {
+      res = applyPass(state, action.seat);
+    } else if (action.type === 'exchange') {
+      res = submitExchangeReturn(state, action.seat, action.cards);
+    } else {
+      return { ok: false, error: 'unknown_action', state };
+    }
+
+    if (!res.ok) return Object.assign({}, res, { state });
+    res.state.controllerEpoch = curEpoch;
+    res.state.seq = curSeq + 1;
+    recordReq(res.state);
+    return res;
+  }
+
+  // Authoritative exit sanitizer for P2P / spectator / UI snapshots (zero hidden-card leakage).
+  function sanitizeStateForPlayer(state, viewerSeat) {
+    if (!state || typeof state !== 'object') return null;
+    const isFinished = state.phase === 'finished';
+    const hasViewer = Number.isInteger(viewerSeat) && viewerSeat >= 0;
+    const clone = cloneState(state);
+    clone.handCounts = Array.isArray(state.hands) ? state.hands.map(h => Array.isArray(h) ? h.length : 0) : [];
+    clone.hands = Array.isArray(clone.hands)
+      ? clone.hands.map((h, i) => ((hasViewer && i === viewerSeat) || isFinished) ? h.slice() : h.map(() => -1))
+      : [];
+    if (!isFinished) {
+      clone.initialDeal = null;
+      clone.cryptoProof = null;
+      if (Array.isArray(clone.exchangeLog)) {
+        clone.exchangeLog = clone.exchangeLog.map(e => {
+          const involved = hasViewer && (e.superior === viewerSeat || e.inferior === viewerSeat);
+          if (involved) return Object.assign({}, e, { tribute: e.tribute.slice(), ret: e.ret.slice() });
+          return Object.assign({}, e, {
+            tribute: Array.isArray(e.tribute) ? e.tribute.map(() => -1) : [],
+            ret: Array.isArray(e.ret) ? e.ret.map(() => -1) : []
+          });
+        });
+      }
+    }
+    if ('seed' in clone) clone.seed = null;
+    clone.seenReqIds = [];
+    if (clone.pendingExchange) {
+      const safeTrib = {};
+      const safeRet = {};
+      for (const pair of clone.pendingExchange.pairs) {
+        if (hasViewer && (pair.superior === viewerSeat || pair.inferior === viewerSeat)) {
+          safeTrib[pair.inferior] = (clone.pendingExchange.tributes[pair.inferior] || []).slice();
+        }
+        if (hasViewer && pair.superior === viewerSeat && Array.isArray(clone.pendingExchange.returns[pair.superior])) {
+          safeRet[pair.superior] = clone.pendingExchange.returns[pair.superior].slice();
+        }
+      }
+      clone.pendingExchange.tributes = safeTrib;
+      clone.pendingExchange.returns = safeRet;
+    }
+    return clone;
   }
 
   function combinations(arr, k) {
@@ -1250,8 +1363,10 @@
     submitExchangeReturn,
     applyPlay,
     applyPass,
+    applyAction,
     generateLegalPlays,
     buildVisibleState,
+    sanitizeStateForPlayer,
     encodeRecord,
     decodeRecord,
     PUZZLES,
