@@ -2,7 +2,7 @@
 
 ## 目標與使用情境
 - 撲克牌類家族第 23 款作品：**大富豪／總統 (`daifugo`)**（Daifugō / President / Tycoon），3～4 人動態座位爬階階級撲克，純靜態零 CDN、支援離線單檔 HTML、18 語系與零信任 Mental Poker P2P。
-- 當前版本：**`v001 · Beta`**（首版本機驗收完成，待 GitHub 建倉冷卻期結束後統一推送與同步 `webApps`）。
+- 當前版本：**`v002 · Beta`**（已依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕並推送至 `origin/main`）。
 
 ## 已完成項目
 - 完整核心規則引擎 [daifugo-core.js](../daifugo-core.js)：日本大富豪標準與歐美 President 預設、0/1/2 鬼牌（`52=JB, 53=JR`）、革命／革命反轉、8 切、♠3 反殺單鬼、Shibari 同花鎖、階級制度與次局換牌、都落、`DAIFUGO-RECORD v1` 編解碼與 10 題經典殘局題庫。
@@ -71,3 +71,22 @@ node .\webapp-kit\tools\publish-app.mjs daifugo --sync --queue
   - `node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs` 16/16 pass、`stability-lint.mjs daifugo` 0 error / 0 warn。
   - 回歸測試：`test-differential.mjs`、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-mutation.mjs` (12/12 KILLED)、`test-e2e-edge.mjs` 全數通過（0 console errors）。
 - `[KNOWN_BUGS_CANDIDATE]` [P2P 局中重開 seq/roundNumber 撞號 & 牌譜初始手牌側漏] 房主於未結算時重開新局若沿用尚未遞增的 `bucket.rounds` 並歸零 `seq`，客端會把整場新局封包當舊局丟棄；且為匯出牌譜而在 `state` 保存的 `initialDeal` 若未於出口過濾器同步清除，會外洩所有玩家初始手牌 -> P2P 房主重開新局必強制遞增 `roundNumber`（或獨立 `syncEpoch`），且 `sanitizeStateForPlayer` 與觀戰過濾器必同步清除 `initialDeal` 與未公開之 `pendingExchange.returns`。
+
+## 產品評審團修繕紀錄（`v002 · Beta`，2026-12-26）
+- **依據**：`docs/REVIEW.md`（原評分 81）Top 3 高槓桿升級與 4 項關鍵 Bug。
+- **核心修復**：
+  1. **P2P 開房與「套用並開始」衝突＋客端真人識別＋滿房保護**：
+     - `#applyModeBtn` 於 `draftMode === 'p2p'` 且已有作用中 P2P 連線時僅儲存偏好並關閉對話框，絕不再呼叫 `startNewRound()` 覆蓋 SRA 加密發牌；未連線時依房號自動開房或加入。
+     - `broadcastP2PState` 附帶 `humanSeats` 布林陣列、`applyRemoteStateSync` 與 `isSeatHuman` 同步讀取，修復客端／觀戰者將房主與真人誤標為 AI；滿房時 `onPeerJoin` 回傳 `_rejected: 'room_full'` 並由客端安全退回單機提示。
+     - 開房 `ready` 後自動關閉 `#modeDialog`，並於桌面狀態列顯示 `#p2pRoomPill`（房號＋一鍵複製邀請連結）。
+  2. **手機拇指熱區（≥44px）＋清除重複評估鍵＋評估空狀態 CTA＋精簡手機出牌列**：
+     - 移除 `.mobile-quick-bar` 中與底部 Tab 重複的 `#mEvalBtn`，改為 3 顆等寬 `≥44px` 快捷鍵；手機版 `#playActions #clearSelBtn:disabled` 自動隱藏以釋放出牌列寬度。
+     - `#evalBody` 未開啟狀態新增就地「立即開啟 ◎ 評估」CTA 按鈕（`#evalEnableBtn`）。
+  3. **殘局／換牌牌譜無損往返＋複盤模式出口＋計分重置防誤觸（R099）**：
+     - `daifugo-core.js` 的 `encodeRecord` / `decodeRecord` / `cloneState` / `createPuzzleState` 補存並還原 `initialTablePlay`、`initialTableOwner`、`initialLockedSuits`、`initialRevolution` 與 `phase === 'exchange'`，10 題殘局往返 100% 無損。
+     - 複盤模式（`isReviewing`）於中央牌桌顯示 `#reviewBanner` 與 `#exitReviewBtn`（返回結算）。
+     - `#resetScoreBtn` 改為二段式確認（首次點擊變紅字「確定歸零？」、3 秒自動復原）。
+  4. **18 語系同步與版號升級**：於 `locales.js` 補齊 6 組新鍵值（18 語系全過），版號由 `v001` 升至 `v002` 並重建 `offline.html`。
+- **驗證結果（全綠 0 error / 0 warn）**：
+  - `node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs` 16/16 pass、`stability-lint.mjs daifugo` 0 error / 0 warn。
+  - 10 題殘局牌譜往返測試全通、`test-differential.mjs`、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（0 console errors）與 `stability-smoke.mjs daifugo` 5/5 gates 全數通過。

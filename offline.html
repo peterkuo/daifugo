@@ -385,6 +385,33 @@ button, select, input, textarea { font: inherit; color: inherit; }
   min-height: 18px;
   text-align: center;
 }
+.room-pill-btn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 199, 139, 0.7);
+  background: rgba(212, 155, 53, 0.25);
+  color: var(--felt-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.room-pill-btn:hover { background: rgba(212, 155, 53, 0.38); }
+.review-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(15, 28, 23, 0.78);
+  border: 1px solid rgba(240, 207, 123, 0.55);
+  color: #f4f1e8;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.review-banner .mini-btn { min-height: 32px; }
 .exchange-banner {
   font-size: 0.8rem;
   font-weight: 600;
@@ -517,8 +544,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
 
 .mobile-quick-bar {
   display: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mobile-quick-bar .mini-btn {
+  min-height: var(--tap-min);
+  font-size: 0.8rem;
 }
 .mini-btn {
   min-height: 36px;
@@ -534,6 +565,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.mini-btn.confirming {
+  border-color: #b83227;
+  background: #fdf3f1;
+  color: #b83227;
+  font-weight: 700;
 }
 .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -844,6 +881,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* Evaluation */
 .eval-body { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
 .eval-empty { margin: 0; color: var(--muted); }
+.eval-enable-btn { align-self: flex-start; margin-top: 6px; }
 .eval-item {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1155,6 +1193,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   .hand-card-btn:first-child { margin-left: 0; }
   .player-hand { min-height: 102px; justify-content: flex-start; padding-inline: 8px; }
   .act-btn { padding: 0 10px; font-size: 0.8rem; min-height: 44px; flex: 1 1 0; min-width: 0; }
+  #playActions #clearSelBtn:disabled { display: none; }
   .deck-matrix { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 
@@ -1173,7 +1212,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Daifugo President</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 · Beta by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 · Beta by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1201,6 +1240,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <span id="jokerTag" class="base-tag" dir="ltr">1 Joker</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <span id="hostAiBadge" class="host-ai-badge" hidden></span>
+            <button id="p2pRoomPill" type="button" class="room-pill-btn" hidden></button>
           </div>
 
           <!-- Top Opponent Row (Left / Top / Right seats; Top hidden in 3-player) -->
@@ -1250,6 +1290,10 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
             <div id="tablePlayArea" class="table-play-area" aria-label="Current lead play"></div>
             <div id="centerMeta" class="center-meta"></div>
+            <div id="reviewBanner" class="review-banner" hidden>
+              <span data-text="reviewBanner">Review mode · use ↶ / ↷ to step</span>
+              <button id="exitReviewBtn" type="button" class="mini-btn" data-text="exitReview">Back to Result</button>
+            </div>
             <div id="exchangeBanner" class="exchange-banner" hidden></div>
             <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
           </div>
@@ -1293,7 +1337,6 @@ button, select, input, textarea { font: inherit; color: inherit; }
             <!-- Compact Mobile Quick Bar (visible <= 959px for instant access without switching tabs) -->
             <div class="mobile-quick-bar" aria-label="Quick actions">
               <button id="mUndoBtn" type="button" class="mini-btn" data-text="undoShort">↶ Undo</button>
-              <button id="mEvalBtn" type="button" class="mini-btn" data-text="evalBtn">◎ Eval</button>
               <button id="mNewBtn" type="button" class="mini-btn" data-text="newRoundShort">↺ New</button>
               <button id="mModeBtn" type="button" class="mini-btn" data-text="modeMenuShort">☰ Mode</button>
             </div>
@@ -1635,7 +1678,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=daifugo&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion / wish</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=daifugo&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion / wish</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
@@ -1656,7 +1699,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 /*
@@ -1879,7 +1922,13 @@ const RELEASE = 'v001';
     undoDeclinedToast: 'Undo request declined.',
     undoAcceptedToast: 'Stepped back one turn.',
     resetDoneToast: 'Scores reset.',
+    resetConfirm: 'Confirm reset?',
     reviewModeToast: 'Review mode — use Undo / Forward to inspect every play.',
+    reviewBanner: 'Review mode · use ↶ / ↷ to step',
+    exitReview: 'Back to Result',
+    enableEval: 'Enable ◎ Eval',
+    roomFullToast: 'Room is full. Join as spectator or create a new room.',
+    copyInvite: 'Copy invite',
     help: 'Help',
     helpPlay: 'Core Play: Climb by matching the card count (single, pair, triple, quad) with a strictly higher rank: 3 < 4 < … < K < A < 2 < Joker. Jokers act as wildcards for pairs, triples, and quads.',
     helpSpecial: 'Special Rules: Revolution (4 of a kind incl. jokers) flips non-joker ranks (2 < … < 3 < Joker). 8-Cut clears the table immediately. ♠3 defeats a single Joker and takes the lead. Shibari locks suits after two consecutive matching-suit plays.',
@@ -2139,7 +2188,13 @@ const RELEASE = 'v001';
     undoDeclinedToast: '對方已拒絕悔棋請求。',
     undoAcceptedToast: '已同意並悔棋一步。',
     resetDoneToast: '已歸零累計戰績。',
+    resetConfirm: '確定歸零？',
     reviewModeToast: '復盤模式：可用「悔棋／前進」逐步檢視。',
+    reviewBanner: '復盤中 · 使用 ↶ / ↷ 檢視每手',
+    exitReview: '返回結算',
+    enableEval: '立即開啟 ◎ 評估',
+    roomFullToast: '房間已滿，請改以觀戰加入或另開新房。',
+    copyInvite: '複製邀請連結',
     help: '使用說明',
     helpPlay: '核心規則：跟牌必須**相同張數**且點數嚴格更大（**3 < 4 < … < K < A < 2 < 鬼牌**）。鬼牌可百搭湊成對子、三條或四條。',
     helpSpecial: '四大招牌規則：**革命**（一次出 4 張同點翻轉大小序）、**8 切**（含 8 清空桌面再領出）、**♠3 反殺**（單鬼牌可用 ♠3 斬掉拿主導權）、**花色綁定**（連續兩手同花色即鎖定本墩花色）。',
@@ -2330,7 +2385,13 @@ const RELEASE = 'v001';
     undoDeclinedToast: '对方已拒绝悔棋请求。',
     undoAcceptedToast: '已同意并悔棋一步。',
     resetDoneToast: '已归零累计战绩。',
+    resetConfirm: '确定归零？',
     reviewModeToast: '复盘模式：可用“悔棋／前进”逐步查看。',
+    reviewBanner: '复盘中 · 使用 ↶ / ↷ 逐步查看',
+    exitReview: '返回结算',
+    enableEval: '立即开启 ◎ 评估',
+    roomFullToast: '房间已满，请改为观战加入或另开新房。',
+    copyInvite: '复制邀请链接',
     help: '使用说明',
     helpPlay: '核心规则：跟牌必须**相同张数**且点数严格更大（**3 < 4 < … < K < A < 2 < 鬼牌**）。鬼牌可百搭凑对子、三条或四条。',
     helpSpecial: '四大招牌规则：**革命**（4 张同点翻转大小序）、**8 切**（含 8 清空桌面再领出）、**♠3 反杀**（单鬼牌可用 ♠3 斩掉拿主导权）、**花色绑定**（连续两手同花色锁定花色）。',
@@ -4394,6 +4455,10 @@ const RELEASE = 'v001';
       deckSize: state.deckSize,
       startSeat: state.startSeat,
       initialDeal: state.initialDeal ? state.initialDeal.map(h => h.slice()) : null,
+      initialTablePlay: state.initialTablePlay ? Object.assign({}, state.initialTablePlay, { cards: state.initialTablePlay.cards.slice(), suits: state.initialTablePlay.suits.slice() }) : null,
+      initialTableOwner: Number.isInteger(state.initialTableOwner) ? state.initialTableOwner : -1,
+      initialLockedSuits: Array.isArray(state.initialLockedSuits) ? state.initialLockedSuits.slice() : null,
+      initialRevolution: Boolean(state.initialRevolution),
       cryptoProof: state.cryptoProof || null,
       cryptoVerified: Boolean(state.cryptoVerified),
       winnerSeat: state.winnerSeat,
@@ -4479,6 +4544,10 @@ const RELEASE = 'v001';
       deckSize,
       startSeat,
       initialDeal: hands.map(h => h.slice()),
+      initialTablePlay: null,
+      initialTableOwner: -1,
+      initialLockedSuits: null,
+      initialRevolution: Boolean(o.revolution),
       cryptoProof: o.cryptoProof || null,
       cryptoVerified: Boolean(o.cryptoVerified),
       winnerSeat: -1,
@@ -4969,6 +5038,11 @@ const RELEASE = 'v001';
       prevClasses: state.prevClasses ? state.prevClasses.slice() : null,
       startSeat: state.startSeat,
       puzzleId: state.puzzleId || null,
+      phase: state.phase,
+      initialRevolution: Boolean(state.initialRevolution),
+      initialTablePlay: state.initialTablePlay ? state.initialTablePlay.cards.map(cardCode) : null,
+      initialTableOwner: Number.isInteger(state.initialTableOwner) ? state.initialTableOwner : -1,
+      initialLockedSuits: Array.isArray(state.initialLockedSuits) ? state.initialLockedSuits.slice() : null,
       deal: (state.initialDeal || state.hands).map(h => h.map(cardCode)),
       exchanges: (state.exchangeLog || []).map(e => ({
         s: e.superior,
@@ -5020,6 +5094,13 @@ const RELEASE = 'v001';
       deal.push(hand);
     }
 
+    const pzFallback = data.puzzleId ? PUZZLES.find(p => p.id === data.puzzleId) : null;
+    const initRev = data.initialRevolution !== undefined
+      ? Boolean(data.initialRevolution)
+      : Boolean(pzFallback && pzFallback.revolution);
+    const hasSavedExchanges = Array.isArray(data.exchanges) && data.exchanges.length > 0;
+    const isExchangeRecord = data.phase === 'exchange' || hasSavedExchanges;
+
     const baseOpts = {
       rules,
       roundNumber: data.roundNumber || 1,
@@ -5027,10 +5108,39 @@ const RELEASE = 'v001';
       prevClasses: Array.isArray(data.prevClasses) ? data.prevClasses : null,
       startSeat: Number.isInteger(data.startSeat) ? data.startSeat : 0,
       hands: deal,
+      revolution: initRev,
       puzzleId: data.puzzleId || null,
-      skipExchange: !(Array.isArray(data.exchanges) && data.exchanges.length > 0)
+      skipExchange: !isExchangeRecord
     };
     let st = createRound(baseOpts);
+
+    const rawInitTable = Array.isArray(data.initialTablePlay) && data.initialTablePlay.length > 0
+      ? data.initialTablePlay
+      : (pzFallback && Array.isArray(pzFallback.tablePlay) ? pzFallback.tablePlay : null);
+    const initOwner = Number.isInteger(data.initialTableOwner) && data.initialTableOwner >= 0
+      ? data.initialTableOwner
+      : (pzFallback && Number.isInteger(pzFallback.tableOwner) ? pzFallback.tableOwner : -1);
+    const initLock = Array.isArray(data.initialLockedSuits)
+      ? data.initialLockedSuits.slice()
+      : (pzFallback && Array.isArray(pzFallback.lockedSuits) ? pzFallback.lockedSuits.slice() : null);
+
+    if (rawInitTable) {
+      const tableIds = rawInitTable.map(code => typeof code === 'number' ? code : parseCard(code));
+      const classified = classifyPlay(tableIds);
+      if (!classified) return { ok: false, error: 'bad_initial_table_play' };
+      st.tablePlay = classified;
+      st.tableOwner = initOwner;
+      st.initialTablePlay = Object.assign({}, classified, { cards: classified.cards.slice(), suits: classified.suits.slice() });
+      st.initialTableOwner = initOwner;
+      st.playedCards.push(...classified.cards);
+      if (initOwner >= 0 && initOwner < st.playedBySeat.length) {
+        st.playedBySeat[initOwner].push(...classified.cards);
+      }
+    }
+    if (initLock) {
+      st.lockedSuits = initLock.slice();
+      st.initialLockedSuits = initLock.slice();
+    }
 
     if (st.phase === 'exchange' && Array.isArray(data.exchanges)) {
       for (const ex of data.exchanges) {
@@ -5039,7 +5149,9 @@ const RELEASE = 'v001';
         if (!res.ok) return { ok: false, error: 'bad_exchange_' + res.error };
         st = res.state;
       }
-      if (st.phase === 'exchange') return { ok: false, error: 'incomplete_exchange' };
+      if (st.phase === 'exchange' && data.phase !== 'exchange') {
+        return { ok: false, error: 'incomplete_exchange' };
+      }
     }
 
     const states = [cloneState(st)];
@@ -5240,8 +5352,13 @@ const RELEASE = 'v001';
     if (pz.tablePlay) {
       st.tablePlay = classifyPlay(pz.tablePlay.map(c));
       st.tableOwner = pz.tableOwner;
+      st.initialTablePlay = Object.assign({}, st.tablePlay, { cards: st.tablePlay.cards.slice(), suits: st.tablePlay.suits.slice() });
+      st.initialTableOwner = pz.tableOwner;
     }
-    if (pz.lockedSuits) st.lockedSuits = pz.lockedSuits.slice();
+    if (pz.lockedSuits) {
+      st.lockedSuits = pz.lockedSuits.slice();
+      st.initialLockedSuits = pz.lockedSuits.slice();
+    }
     // Ensure playedCards contains cards shown on table so tracker is accurate
     if (st.tablePlay) {
       st.playedCards.push(...st.tablePlay.cards);
@@ -6288,6 +6405,7 @@ const RELEASE = 'v001';
     p2pIsHost: false,
     p2pRoomCode: '',
     p2pSeatMap: new Map(), // peerId -> seat
+    p2pHumanSeats: null,   // boolean[] synced from host for guest/spectator display
     p2pLocalSeat: 0,
     p2pReconnectTimers: new Map(),
     p2pSpectatorCount: 0,
@@ -6297,6 +6415,8 @@ const RELEASE = 'v001';
     scoredRoundNumber: -1,
     lastRoundCryptoVerified: false,
     isReviewing: false,
+    resetConfirmPending: false,
+    resetConfirmTimer: null,
     currentMobileTab: 'table',
     currentSideTab: 'tracker',
     activePuzzleId: null,
@@ -6423,6 +6543,9 @@ const RELEASE = 'v001';
           if (mapped === seat) return true;
         }
         return false;
+      }
+      if (Array.isArray(app.p2pHumanSeats) && typeof app.p2pHumanSeats[seat] === 'boolean') {
+        return app.p2pHumanSeats[seat];
       }
       return seat === app.p2pLocalSeat && app.playMode !== 'spectate';
     }
@@ -7169,6 +7292,15 @@ const RELEASE = 'v001';
       hostAiBadge.textContent = tr('hostAiNotice');
     }
 
+    const roomPill = document.getElementById('p2pRoomPill');
+    if (roomPill) {
+      const showRoom = (app.playMode === 'p2p' || app.playMode === 'spectate') && Boolean(app.p2pRoomCode);
+      roomPill.hidden = !showRoom;
+      if (showRoom) {
+        roomPill.textContent = tr('roomLabel') + ' ' + app.p2pRoomCode + ' · ' + tr('copyInvite');
+      }
+    }
+
     const pzBanner = document.getElementById('puzzleBanner');
     const pzTitle = document.getElementById('puzzleTitle');
     if (pzBanner && pzTitle) {
@@ -7288,7 +7420,9 @@ const RELEASE = 'v001';
     const tb = document.getElementById('turnBanner');
     const area = document.getElementById('tablePlayArea');
     const meta = document.getElementById('centerMeta');
+    const reviewBanner = document.getElementById('reviewBanner');
     const exBanner = document.getElementById('exchangeBanner');
+    if (reviewBanner) reviewBanner.hidden = !app.isReviewing;
 
     if (st.phase === 'exchange' && st.pendingExchange) {
       const pair = getActiveExchangePairForSeat(app.activeViewerSeat);
@@ -7449,7 +7583,6 @@ const RELEASE = 'v001';
     const rBtn = document.getElementById('redoBtn');
     const muBtn = document.getElementById('mUndoBtn');
     const eBtn = document.getElementById('evalToggleBtn');
-    const meBtn = document.getElementById('mEvalBtn');
     const nBtn = document.getElementById('newRoundBtn');
     const mnBtn = document.getElementById('mNewBtn');
     const mBtn = document.getElementById('modeBtn');
@@ -7458,7 +7591,6 @@ const RELEASE = 'v001';
     if (rBtn) rBtn.disabled = !canRedo;
     if (muBtn) muBtn.disabled = !canUndo;
     if (eBtn) eBtn.setAttribute('aria-pressed', String(app.evalEnabled));
-    if (meBtn) meBtn.setAttribute('aria-pressed', String(app.evalEnabled));
     if (nBtn) nBtn.disabled = false;
     if (mnBtn) mnBtn.disabled = false;
     if (mBtn) mBtn.disabled = false;
@@ -7680,7 +7812,17 @@ const RELEASE = 'v001';
     if (!pill || !body) return;
     pill.textContent = app.evalEnabled ? tr('evalOn') : tr('evalOff');
     if (!app.evalEnabled) {
-      body.innerHTML = '<p class="eval-empty">' + tr('evalPrompt') + '</p>';
+      body.innerHTML = '';
+      const p = document.createElement('p');
+      p.className = 'eval-empty';
+      p.textContent = tr('evalPrompt');
+      const btn = document.createElement('button');
+      btn.id = 'evalEnableBtn';
+      btn.type = 'button';
+      btn.className = 'act-btn primary eval-enable-btn';
+      btn.textContent = tr('enableEval');
+      btn.onclick = toggleEval;
+      body.append(p, btn);
       return;
     }
     if (app.curtainActive) {
@@ -8006,6 +8148,7 @@ const RELEASE = 'v001';
     for (const tm of app.p2pReconnectTimers.values()) clearTimeout(tm);
     app.p2pReconnectTimers.clear();
     app.p2pSeatMap.clear();
+    app.p2pHumanSeats = null;
     app.p2pRoomCode = '';
     app.p2pIsHost = false;
     app.p2pSpectatorCount = 0;
@@ -8021,6 +8164,7 @@ const RELEASE = 'v001';
 
   function broadcastP2PState() {
     if (!app.p2p || !app.p2pIsHost || !app.state) return;
+    const humanSeats = Array.from({ length: app.state.rules.playerCount }, (_, s) => isSeatHuman(s));
     for (const [peerId, entry] of app.p2p.conns.entries()) {
       if (!entry.open) continue;
       if (entry.role === 'spectator') {
@@ -8030,6 +8174,7 @@ const RELEASE = 'v001';
           seq: specState.seq || 0,
           roundNumber: specState.roundNumber || 1,
           controllerEpoch: specState.controllerEpoch || 0,
+          humanSeats,
           state: specState
         });
         if (safe) app.p2p.sendTo(peerId, safe);
@@ -8043,6 +8188,7 @@ const RELEASE = 'v001';
           seq: clone.seq || 0,
           roundNumber: clone.roundNumber || 1,
           controllerEpoch: clone.controllerEpoch || 0,
+          humanSeats,
           state: clone
         });
       }
@@ -8058,6 +8204,9 @@ const RELEASE = 'v001';
     if (msgRound === app.p2pSyncedRound && msgSeq < app.p2pSyncedSeq) return;
     app.p2pSyncedRound = msgRound;
     app.p2pSyncedSeq = msgSeq;
+    if (Array.isArray(msg.humanSeats)) {
+      app.p2pHumanSeats = msg.humanSeats.map(Boolean);
+    }
     // Defensive Array.isArray guard for hidden hand arrays!
     const safeHands = Array.isArray(incoming.hands)
       ? incoming.hands.map(h => Array.isArray(h) ? h : [])
@@ -8106,6 +8255,9 @@ const RELEASE = 'v001';
         if (leaveRow) leaveRow.hidden = false;
         if (status === 'ready' && isHost) {
           startP2PRound();
+          const md = document.getElementById('modeDialog');
+          if (md && md.open) md.close();
+          showToast(tr('roomLabel') + ': ' + code);
         }
       },
       onPeerJoin: (peerId, peerRole) => {
@@ -8127,6 +8279,9 @@ const RELEASE = 'v001';
               app.state.controllerEpoch = (app.state.controllerEpoch || 0) + 1;
               app.state.seq = (app.state.seq || 0) + 1;
             }
+          } else {
+            app.p2p.sendTo(peerId, { type: 'room_rejected', _rejected: 'room_full' });
+            return;
           }
         }
         broadcastP2PState();
@@ -8164,6 +8319,15 @@ const RELEASE = 'v001';
       },
       onMessage: (msg, peerId) => {
         if (!isHost) {
+          if (msg.type === 'room_rejected' || msg._rejected === 'room_full') {
+            closeP2P();
+            app.playMode = 'solo';
+            app.seatConfigs = initSeatConfigs('solo', app.prefs.rules.playerCount);
+            app.activeViewerSeat = 0;
+            startNewRound({ keepClasses: false });
+            showToast(tr('roomFullToast'));
+            return;
+          }
           if (msg.type === 'state_sync') applyRemoteStateSync(msg);
           if (msg.type === 'undo_declined') showToast(tr('undoDeclinedToast'));
           return;
@@ -8266,7 +8430,21 @@ const RELEASE = 'v001';
     document.getElementById('mUndoBtn').onclick = requestUndo;
     document.getElementById('redoBtn').onclick = requestForward;
     document.getElementById('evalToggleBtn').onclick = toggleEval;
-    document.getElementById('mEvalBtn').onclick = toggleEval;
+    const roomPillBtn = document.getElementById('p2pRoomPill');
+    if (roomPillBtn) {
+      roomPillBtn.onclick = () => safeClipboard(buildShareUrl());
+    }
+    const exitReviewBtn = document.getElementById('exitReviewBtn');
+    if (exitReviewBtn) {
+      exitReviewBtn.onclick = () => {
+        app.isReviewing = false;
+        if (app.history.length > 0) {
+          app.historyIdx = app.history.length - 1;
+          app.state = Core.cloneState(app.history[app.historyIdx]);
+        }
+        renderAll();
+      };
+    }
     document.getElementById('newRoundBtn').onclick = () => {
       if (app.playMode === 'p2p' && app.p2pIsHost) startP2PRound();
       else startNewRound({ keepClasses: true });
@@ -8281,6 +8459,31 @@ const RELEASE = 'v001';
     document.getElementById('puzzleBtn').onclick = openPuzzleDialog;
 
     document.getElementById('resetScoreBtn').onclick = () => {
+      const btn = document.getElementById('resetScoreBtn');
+      if (!app.resetConfirmPending) {
+        app.resetConfirmPending = true;
+        if (btn) {
+          btn.classList.add('confirming');
+          btn.textContent = tr('resetConfirm');
+        }
+        if (app.resetConfirmTimer) clearTimeout(app.resetConfirmTimer);
+        app.resetConfirmTimer = setTimeout(() => {
+          app.resetConfirmPending = false;
+          app.resetConfirmTimer = null;
+          if (btn) {
+            btn.classList.remove('confirming');
+            btn.textContent = tr('resetScores');
+          }
+        }, 3000);
+        return;
+      }
+      if (app.resetConfirmTimer) clearTimeout(app.resetConfirmTimer);
+      app.resetConfirmTimer = null;
+      app.resetConfirmPending = false;
+      if (btn) {
+        btn.classList.remove('confirming');
+        btn.textContent = tr('resetScores');
+      }
       const n = app.prefs.rules.playerCount;
       const isMulti = app.playMode === 'local' || app.playMode === 'p2p';
       if (isMulti) app.multiScores = { totals: new Array(n).fill(0), rounds: 0 };
@@ -8414,13 +8617,27 @@ const RELEASE = 'v001';
       app.prefs.felt = document.getElementById('feltSelect').value || 'pine';
       app.prefs.fourColor = document.getElementById('fourColorToggle').checked;
       app.seatConfigs = app.draftSeatConfigs.map(c => Object.assign({}, c));
-      if (app.draftMode !== 'p2p') {
-        closeP2P();
-        app.playMode = app.draftMode;
-      }
       savePrefs();
       applyAppearance();
-      document.getElementById('modeDialog').close();
+      const md = document.getElementById('modeDialog');
+      if (app.draftMode === 'p2p') {
+        if (app.p2p && (app.playMode === 'p2p' || app.playMode === 'spectate')) {
+          if (md && md.open) md.close();
+          renderAll();
+          return;
+        }
+        const rawCode = P2P.normalizeRoomCode(document.getElementById('joinRoomInput').value);
+        if (rawCode.length === 4) {
+          setupP2P('player', rawCode);
+          if (md && md.open) md.close();
+        } else {
+          setupP2P('host', '');
+        }
+        return;
+      }
+      closeP2P();
+      app.playMode = app.draftMode;
+      if (md && md.open) md.close();
       startNewRound({ keepClasses: false });
     };
 

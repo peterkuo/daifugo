@@ -258,11 +258,27 @@ try {
   }
   await evalJs(`document.querySelector('.mobile-tabs .tab-btn[data-tab-target="table"]').click()`);
   await wait(100);
-  // Clicking mEvalBtn on mobile auto-switches to eval tab!
-  await evalJs(`document.getElementById('mEvalBtn').click()`);
+  // Verify mobile quick bar has 3 buttons >= 44px and no duplicate mEvalBtn
+  const quickBarCheck = await evalJs(`(() => {
+    const btns = [...document.querySelectorAll('.mobile-quick-bar .mini-btn')];
+    return {
+      count: btns.length,
+      noDupeEval: !document.getElementById('mEvalBtn'),
+      minH: Math.min(...btns.map(b => b.getBoundingClientRect().height))
+    };
+  })()`);
+  assert.equal(quickBarCheck.count, 3, 'Mobile quick bar should have 3 buttons');
+  assert.equal(quickBarCheck.noDupeEval, true, 'Duplicate mEvalBtn should be removed');
+  assert.ok(quickBarCheck.minH >= 44, 'Mobile quick bar button height must be >= 44px, got ' + quickBarCheck.minH);
+  // Switching to Eval tab shows in-place Enable CTA button and enables eval in 1 tap
+  await evalJs(`document.querySelector('.mobile-tabs .tab-btn[data-tab-target="eval"]').click()`);
   await wait(100);
-  const autoTab = await evalJs(`document.querySelector('.workspace').dataset.tab`);
-  assert.equal(autoTab, 'eval');
+  const enableBtnExists = await evalJs(`Boolean(document.getElementById('evalEnableBtn'))`);
+  assert.equal(enableBtnExists, true, 'Eval empty state should show in-place Enable CTA');
+  await evalJs(`document.getElementById('evalEnableBtn').click()`);
+  await wait(120);
+  const evalNowOn = await evalJs(`document.getElementById('evalToggleBtn').getAttribute('aria-pressed') === 'true'`);
+  assert.equal(evalNowOn, true, 'In-place Enable CTA did not enable eval');
 
   // 3. Extreme locales: German (long words) & Arabic (RTL)
   await navigate(baseUrl + '?lang=de');

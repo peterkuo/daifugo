@@ -429,6 +429,10 @@
       deckSize: state.deckSize,
       startSeat: state.startSeat,
       initialDeal: state.initialDeal ? state.initialDeal.map(h => h.slice()) : null,
+      initialTablePlay: state.initialTablePlay ? Object.assign({}, state.initialTablePlay, { cards: state.initialTablePlay.cards.slice(), suits: state.initialTablePlay.suits.slice() }) : null,
+      initialTableOwner: Number.isInteger(state.initialTableOwner) ? state.initialTableOwner : -1,
+      initialLockedSuits: Array.isArray(state.initialLockedSuits) ? state.initialLockedSuits.slice() : null,
+      initialRevolution: Boolean(state.initialRevolution),
       cryptoProof: state.cryptoProof || null,
       cryptoVerified: Boolean(state.cryptoVerified),
       winnerSeat: state.winnerSeat,
@@ -514,6 +518,10 @@
       deckSize,
       startSeat,
       initialDeal: hands.map(h => h.slice()),
+      initialTablePlay: null,
+      initialTableOwner: -1,
+      initialLockedSuits: null,
+      initialRevolution: Boolean(o.revolution),
       cryptoProof: o.cryptoProof || null,
       cryptoVerified: Boolean(o.cryptoVerified),
       winnerSeat: -1,
@@ -1004,6 +1012,11 @@
       prevClasses: state.prevClasses ? state.prevClasses.slice() : null,
       startSeat: state.startSeat,
       puzzleId: state.puzzleId || null,
+      phase: state.phase,
+      initialRevolution: Boolean(state.initialRevolution),
+      initialTablePlay: state.initialTablePlay ? state.initialTablePlay.cards.map(cardCode) : null,
+      initialTableOwner: Number.isInteger(state.initialTableOwner) ? state.initialTableOwner : -1,
+      initialLockedSuits: Array.isArray(state.initialLockedSuits) ? state.initialLockedSuits.slice() : null,
       deal: (state.initialDeal || state.hands).map(h => h.map(cardCode)),
       exchanges: (state.exchangeLog || []).map(e => ({
         s: e.superior,
@@ -1055,6 +1068,13 @@
       deal.push(hand);
     }
 
+    const pzFallback = data.puzzleId ? PUZZLES.find(p => p.id === data.puzzleId) : null;
+    const initRev = data.initialRevolution !== undefined
+      ? Boolean(data.initialRevolution)
+      : Boolean(pzFallback && pzFallback.revolution);
+    const hasSavedExchanges = Array.isArray(data.exchanges) && data.exchanges.length > 0;
+    const isExchangeRecord = data.phase === 'exchange' || hasSavedExchanges;
+
     const baseOpts = {
       rules,
       roundNumber: data.roundNumber || 1,
@@ -1062,10 +1082,39 @@
       prevClasses: Array.isArray(data.prevClasses) ? data.prevClasses : null,
       startSeat: Number.isInteger(data.startSeat) ? data.startSeat : 0,
       hands: deal,
+      revolution: initRev,
       puzzleId: data.puzzleId || null,
-      skipExchange: !(Array.isArray(data.exchanges) && data.exchanges.length > 0)
+      skipExchange: !isExchangeRecord
     };
     let st = createRound(baseOpts);
+
+    const rawInitTable = Array.isArray(data.initialTablePlay) && data.initialTablePlay.length > 0
+      ? data.initialTablePlay
+      : (pzFallback && Array.isArray(pzFallback.tablePlay) ? pzFallback.tablePlay : null);
+    const initOwner = Number.isInteger(data.initialTableOwner) && data.initialTableOwner >= 0
+      ? data.initialTableOwner
+      : (pzFallback && Number.isInteger(pzFallback.tableOwner) ? pzFallback.tableOwner : -1);
+    const initLock = Array.isArray(data.initialLockedSuits)
+      ? data.initialLockedSuits.slice()
+      : (pzFallback && Array.isArray(pzFallback.lockedSuits) ? pzFallback.lockedSuits.slice() : null);
+
+    if (rawInitTable) {
+      const tableIds = rawInitTable.map(code => typeof code === 'number' ? code : parseCard(code));
+      const classified = classifyPlay(tableIds);
+      if (!classified) return { ok: false, error: 'bad_initial_table_play' };
+      st.tablePlay = classified;
+      st.tableOwner = initOwner;
+      st.initialTablePlay = Object.assign({}, classified, { cards: classified.cards.slice(), suits: classified.suits.slice() });
+      st.initialTableOwner = initOwner;
+      st.playedCards.push(...classified.cards);
+      if (initOwner >= 0 && initOwner < st.playedBySeat.length) {
+        st.playedBySeat[initOwner].push(...classified.cards);
+      }
+    }
+    if (initLock) {
+      st.lockedSuits = initLock.slice();
+      st.initialLockedSuits = initLock.slice();
+    }
 
     if (st.phase === 'exchange' && Array.isArray(data.exchanges)) {
       for (const ex of data.exchanges) {
@@ -1074,7 +1123,9 @@
         if (!res.ok) return { ok: false, error: 'bad_exchange_' + res.error };
         st = res.state;
       }
-      if (st.phase === 'exchange') return { ok: false, error: 'incomplete_exchange' };
+      if (st.phase === 'exchange' && data.phase !== 'exchange') {
+        return { ok: false, error: 'incomplete_exchange' };
+      }
     }
 
     const states = [cloneState(st)];
@@ -1275,8 +1326,13 @@
     if (pz.tablePlay) {
       st.tablePlay = classifyPlay(pz.tablePlay.map(c));
       st.tableOwner = pz.tableOwner;
+      st.initialTablePlay = Object.assign({}, st.tablePlay, { cards: st.tablePlay.cards.slice(), suits: st.tablePlay.suits.slice() });
+      st.initialTableOwner = pz.tableOwner;
     }
-    if (pz.lockedSuits) st.lockedSuits = pz.lockedSuits.slice();
+    if (pz.lockedSuits) {
+      st.lockedSuits = pz.lockedSuits.slice();
+      st.initialLockedSuits = pz.lockedSuits.slice();
+    }
     // Ensure playedCards contains cards shown on table so tracker is accurate
     if (st.tablePlay) {
       st.playedCards.push(...st.tablePlay.cards);

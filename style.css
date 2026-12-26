@@ -371,6 +371,33 @@ button, select, input, textarea { font: inherit; color: inherit; }
   min-height: 18px;
   text-align: center;
 }
+.room-pill-btn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 199, 139, 0.7);
+  background: rgba(212, 155, 53, 0.25);
+  color: var(--felt-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.room-pill-btn:hover { background: rgba(212, 155, 53, 0.38); }
+.review-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(15, 28, 23, 0.78);
+  border: 1px solid rgba(240, 207, 123, 0.55);
+  color: #f4f1e8;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.review-banner .mini-btn { min-height: 32px; }
 .exchange-banner {
   font-size: 0.8rem;
   font-weight: 600;
@@ -503,8 +530,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
 
 .mobile-quick-bar {
   display: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mobile-quick-bar .mini-btn {
+  min-height: var(--tap-min);
+  font-size: 0.8rem;
 }
 .mini-btn {
   min-height: 36px;
@@ -520,6 +551,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.mini-btn.confirming {
+  border-color: #b83227;
+  background: #fdf3f1;
+  color: #b83227;
+  font-weight: 700;
 }
 .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -830,6 +867,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* Evaluation */
 .eval-body { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
 .eval-empty { margin: 0; color: var(--muted); }
+.eval-enable-btn { align-self: flex-start; margin-top: 6px; }
 .eval-item {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1141,6 +1179,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   .hand-card-btn:first-child { margin-left: 0; }
   .player-hand { min-height: 102px; justify-content: flex-start; padding-inline: 8px; }
   .act-btn { padding: 0 10px; font-size: 0.8rem; min-height: 44px; flex: 1 1 0; min-width: 0; }
+  #playActions #clearSelBtn:disabled { display: none; }
   .deck-matrix { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 

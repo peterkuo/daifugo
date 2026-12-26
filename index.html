@@ -36,7 +36,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Daifugo President</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 · Beta by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 · Beta by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -64,6 +64,7 @@
             <span id="jokerTag" class="base-tag" dir="ltr">1 Joker</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <span id="hostAiBadge" class="host-ai-badge" hidden></span>
+            <button id="p2pRoomPill" type="button" class="room-pill-btn" hidden></button>
           </div>
 
           <!-- Top Opponent Row (Left / Top / Right seats; Top hidden in 3-player) -->
@@ -113,6 +114,10 @@
             <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
             <div id="tablePlayArea" class="table-play-area" aria-label="Current lead play"></div>
             <div id="centerMeta" class="center-meta"></div>
+            <div id="reviewBanner" class="review-banner" hidden>
+              <span data-text="reviewBanner">Review mode · use ↶ / ↷ to step</span>
+              <button id="exitReviewBtn" type="button" class="mini-btn" data-text="exitReview">Back to Result</button>
+            </div>
             <div id="exchangeBanner" class="exchange-banner" hidden></div>
             <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
           </div>
@@ -156,7 +161,6 @@
             <!-- Compact Mobile Quick Bar (visible <= 959px for instant access without switching tabs) -->
             <div class="mobile-quick-bar" aria-label="Quick actions">
               <button id="mUndoBtn" type="button" class="mini-btn" data-text="undoShort">↶ Undo</button>
-              <button id="mEvalBtn" type="button" class="mini-btn" data-text="evalBtn">◎ Eval</button>
               <button id="mNewBtn" type="button" class="mini-btn" data-text="newRoundShort">↺ New</button>
               <button id="mModeBtn" type="button" class="mini-btn" data-text="modeMenuShort">☰ Mode</button>
             </div>
@@ -500,7 +504,7 @@
       <footer class="help-footer">
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=daifugo&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion / wish</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=daifugo&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion / wish</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
