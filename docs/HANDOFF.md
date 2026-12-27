@@ -99,3 +99,6 @@ node .\webapp-kit\tools\publish-app.mjs daifugo --sync --queue
 - **驗證結果（全綠 0 error / 0 warn）**：
   - `node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs` 16/16 pass、`stability-lint.mjs daifugo` 0 error / 0 warn。
   - `node tools/test-e2e-edge.mjs` PASS（補齊桌機頂部對齊與牌寬 >=80px、0px 溢出、手牌 `elementFromPoint` hit-test、座位標示一致性、`#evalStatusTag` 按鈕切換、`#resultCloseBtn` 關閉與返回結算、手機 390×844 0px 溢出、0 console errors）。
+
+## Wave 2 撲克家族對齊紀錄（2026-12-27，`v004 · Beta`）
+- **對齊項目**：`R163` 綠絨桌校準護眼配色（6 色票＋自訂調色盤＋深色記牌器／牌色／紀錄／評估／結算 token 化、持久化、18 語系）、`☰ 模式`「連線大廳」標題與去工程腔文案、`#language` 移入 `？`（R100）、`#helpDialog` 移至首個 `<dialog>`（R168）、桌機可拖拉側欄 `#paneResizer` 與 `@container sidepane` 元件同步放大、`R105`/`R154`（`[hidden]` 限 `@media screen`、`#appToast` 預設 `display:none` 錨定頂部安全區）與 `tr()` 安全 fallback（R095）。

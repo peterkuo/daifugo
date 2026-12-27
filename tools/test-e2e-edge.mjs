@@ -122,6 +122,7 @@ try {
   });
   await cdp.send('Runtime.enable');
   await cdp.send('Page.enable');
+  try { await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny' }); } catch {}
 
   const evalJs = async expr => {
     const r = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
@@ -385,6 +386,40 @@ try {
   await navigate(baseUrl + '?lang=en');
   const recovered = await evalJs(`document.querySelectorAll('#playerHand .hand-card-btn').length`);
   assert.ok(recovered >= 13, 'Failed to recover from corrupted storage');
+
+  // 4b. R163 shell swatches + dark tracker + Online Lobby + resizer + R168/R154
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await navigate(baseUrl + '?lang=en');
+  const r163 = await evalJs(`(async () => {
+    const sw = document.querySelector('#helpShellSwatches .shell-swatch[data-swatch="pineDark"]');
+    if (!sw) return { ok: false, reason: 'missing swatch' };
+    sw.click();
+    const tone = document.documentElement.dataset.themeTone;
+    const shell = document.documentElement.dataset.shell;
+    const dmBg = getComputedStyle(document.querySelector('#deckMatrix .dm-cell')).backgroundColor;
+    document.querySelector('#helpShellSwatches .shell-swatch[data-swatch="warm"]').click();
+    const resizer = document.getElementById('paneResizer');
+    resizer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const resizedW = Math.round(document.getElementById('paneSide').getBoundingClientRect().width);
+    resizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    return {
+      ok: true, tone, shell, dmBg, resizedW,
+      lobbyTitle: document.querySelector('#p2pLobbyBox .p2p-lobby-title')?.textContent || '',
+      langInHelp: Boolean(document.querySelector('#helpDialog #language')),
+      firstDialog: document.querySelector('dialog')?.id || '',
+      toastDisplay: getComputedStyle(document.getElementById('appToast')).display
+    };
+  })()`);
+  assert.equal(r163.ok, true, r163.reason);
+  assert.equal(r163.tone, 'dark');
+  assert.equal(r163.shell, 'pineDark');
+  assert.notEqual(r163.dmBg, 'rgb(251, 249, 244)');
+  assert.ok(r163.resizedW >= 344, 'Sidebar resizer must widen panel, got ' + r163.resizedW);
+  assert.ok(r163.lobbyTitle.length > 0, 'Online Lobby title must exist');
+  assert.equal(r163.langInHelp, true, '#language must be inside #helpDialog');
+  assert.equal(r163.firstDialog, 'helpDialog', 'First <dialog> must be #helpDialog');
+  assert.equal(r163.toastDisplay, 'none', '#appToast must default to display:none');
 
   // 5. file:// offline.html real execution check
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
