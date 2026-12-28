@@ -1,4 +1,4 @@
-// Gate 6: Real Headless Edge/Chrome CDP E2E (Desktop 1280x800 + Mobile 390x844 + Button Liveness + Offline file:// + de/ar RTL + Pass&Play curtain)
+// Gate 6: Real Headless Chrome CDP E2E (Desktop 1280x800 + Mobile 390x844 + Button Liveness + Offline file:// + de/ar RTL + Pass&Play curtain)
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -22,9 +22,8 @@ const TYPES = {
 
 function findBrowser() {
   const candidates = [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
   ];
   return candidates.find(p => existsSync(p)) || null;
 }
