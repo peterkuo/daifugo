@@ -572,8 +572,34 @@
     const c2 = document.getElementById('helpFourColor');
     if (c1) c1.checked = app.prefs.fourColor;
     if (c2) c2.checked = app.prefs.fourColor;
+    const sp = document.getElementById('helpAiSpeedSelect');
+    if (sp) sp.value = app.prefs.aiSpeed || 'normal';
     applyShellTheme();
     renderAll();
+  }
+
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, pass: 950 },
+    normal: { play: 900,  pass: 650 },
+    fast:   { play: 450,  pass: 320 }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[app.prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (app.aiTimer && app.aiPendingRun) {
+      const fn = app.aiPendingRun;
+      clearAiTimer();
+      fn();
+      return true;
+    }
+    return false;
   }
 
   // Round Lifecycle
@@ -582,6 +608,8 @@
       clearTimeout(app.aiTimer);
       app.aiTimer = null;
     }
+    app.aiPendingRun = null;
+    setAiWaitingFlag(false);
   }
 
   function pushSnapshot(st) {
@@ -820,7 +848,13 @@
       const seat = st.currentTurn;
       const epoch = st.controllerEpoch || 0;
       const turnSeq = st.seq || 0;
-      app.aiTimer = setTimeout(() => {
+      const timing = currentSpeedTiming();
+      const lastEntry = st.moveLog && st.moveLog.length ? st.moveLog[st.moveLog.length - 1] : null;
+      const delay = (lastEntry && lastEntry.type === 'pass') ? timing.pass : timing.play;
+      const runMove = () => {
+        app.aiTimer = null;
+        app.aiPendingRun = null;
+        setAiWaitingFlag(false);
         if (!app.state || app.state.phase !== 'playing' || app.state.currentTurn !== seat) return;
         if ((app.state.controllerEpoch || 0) !== epoch || (app.state.seq || 0) !== turnSeq) return;
         const vis = Core.buildVisibleState(app.state, seat);
@@ -830,7 +864,10 @@
           const ev = res.events && res.events.length ? res.events[res.events.length - 1].type : (res.state.lastEvent ? res.state.lastEvent.type : null);
           commitNewState(res.state, ev);
         }
-      }, app.playMode === 'solo' ? 420 : 320);
+      };
+      app.aiPendingRun = runMove;
+      setAiWaitingFlag(true);
+      app.aiTimer = setTimeout(runMove, delay);
     }
   }
 
@@ -1289,6 +1326,28 @@
     }
   }
 
+  function getCurrentTrickSeatPlays(st) {
+    const plays = {};
+    let latestSeat = -1;
+    if (!st || !st.tablePlay || !Array.isArray(st.moveLog)) return { plays, latestSeat };
+    for (let i = st.moveLog.length - 1; i >= 0; i--) {
+      const ev = st.moveLog[i];
+      if (!ev) continue;
+      if (ev.type === 'clear' || ev.type === 'cut8' || ev.type === 'spade3_clear') break;
+      if (ev.type === 'play' && Array.isArray(ev.cards) && ev.cards.length) {
+        if (!plays[ev.seat]) plays[ev.seat] = { pass: false, cards: ev.cards };
+        if (latestSeat === -1) latestSeat = ev.seat;
+      } else if (ev.type === 'pass') {
+        if (!plays[ev.seat]) plays[ev.seat] = { pass: true, cards: [] };
+      }
+    }
+    if (st.tableOwner >= 0) latestSeat = st.tableOwner;
+    if (st.tablePlay.cards.length && !plays[st.tableOwner]) {
+      plays[st.tableOwner] = { pass: false, cards: st.tablePlay.cards };
+    }
+    return { plays, latestSeat };
+  }
+
   function renderCenter() {
     const st = app.state;
     const tb = document.getElementById('turnBanner');
@@ -1297,6 +1356,42 @@
     const reviewBanner = document.getElementById('reviewBanner');
     const exBanner = document.getElementById('exchangeBanner');
     if (reviewBanner) reviewBanner.hidden = !app.isReviewing;
+
+    // Desktop per-seat physical play zones
+    const trick = getCurrentTrickSeatPlays(st);
+    const opps = mapOpponentSlots();
+    const posToId = { oppLeft: 'seatPlayLeft', oppTop: 'seatPlayTop', oppRight: 'seatPlayRight' };
+    const slotMap = [{ id: 'seatPlayBottom', seat: app.activeViewerSeat }];
+    for (const o of opps) {
+      if (posToId[o.pos]) slotMap.push({ id: posToId[o.pos], seat: o.seat });
+    }
+    ['seatPlayTop', 'seatPlayLeft', 'seatPlayRight', 'seatPlayBottom'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.replaceChildren(); el.classList.remove('is-latest', 'is-older'); }
+    });
+    for (const sm of slotMap) {
+      const slot = document.getElementById(sm.id);
+      if (!slot) continue;
+      const entry = trick.plays[sm.seat];
+      if (!entry) continue;
+      if (entry.pass) {
+        const chip = document.createElement('span');
+        chip.className = 'play-pass-chip';
+        chip.textContent = tr('pass');
+        slot.append(chip);
+      } else if (entry.cards.length) {
+        slot.classList.add(trick.latestSeat === sm.seat ? 'is-latest' : 'is-older');
+        const box = document.createElement('div');
+        box.className = 'seat-play-cards';
+        for (const cid of entry.cards) {
+          const w = document.createElement('span');
+          w.className = 'pcard-wrap';
+          w.innerHTML = Cards.renderCardSVG(cid, { fourColor: app.prefs.fourColor });
+          box.append(w);
+        }
+        slot.append(box);
+      }
+    }
 
     if (st.phase === 'exchange' && st.pendingExchange) {
       const pair = getActiveExchangePairForSeat(app.activeViewerSeat);
@@ -2532,6 +2627,20 @@
       savePrefs();
       applyAppearance();
     });
+    const spSel = document.getElementById('helpAiSpeedSelect');
+    if (spSel) {
+      spSel.addEventListener('change', ev => {
+        app.prefs.aiSpeed = ev.target.value;
+        savePrefs();
+      });
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', ev => {
+        if (ev.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     document.getElementById('helpFourColor').addEventListener('change', ev => {
       app.prefs.fourColor = ev.target.checked;
       savePrefs();

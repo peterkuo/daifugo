@@ -1421,6 +1421,94 @@ button, select, input, textarea { font: inherit; color: inherit; }
     animation-duration: 0.01ms !important;
   }
 }
+
+@media(max-width:959px){#playerHand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px 4px 4px;overflow:visible}#playerHand .hand-card-btn{width:100%;margin:0;height:auto;aspect-ratio:70/100}}
+
+/* Per-seat physical play zones (Desktop >= 960px) & tap-to-skip AI wait */
+.seat-play-grid {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.seat-play-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.seat-play-slot {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.seat-play-cards {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 4px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  transition: opacity 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.seat-play-slot.is-latest .seat-play-cards {
+  border-color: #f0c969;
+  background: rgba(240, 201, 105, 0.14);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  opacity: 1;
+}
+.seat-play-slot.is-older .seat-play-cards { opacity: 0.72; }
+.seat-play-cards .pcard-wrap {
+  width: clamp(44px, min(4.3vw, 8.8vh), 60px);
+  height: auto;
+  aspect-ratio: 70 / 100;
+  margin-left: clamp(-24px, -1.8vw, -16px);
+}
+.seat-play-cards .pcard-wrap:first-child { margin-left: 0; }
+.play-pass-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(20, 26, 24, 0.72);
+  border: 1px solid rgba(246, 243, 235, 0.34);
+  color: var(--felt-muted);
+  white-space: nowrap;
+}
+html[data-felt="linen"] .play-pass-chip {
+  background: rgba(251, 249, 244, 0.92);
+  border-color: rgba(44, 42, 38, 0.28);
+  color: #5a5347;
+}
+.table-felt[data-ai-waiting="1"] { cursor: pointer; }
+@media (min-width: 960px) {
+  .center-arena { width: 100%; flex: 1; min-height: 190px; padding: 8px 10px; }
+  .seat-play-grid {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(64px, 1fr) auto minmax(64px, 1fr);
+    grid-template-areas:
+      ". top ."
+      "left core right"
+      ". bottom .";
+    align-items: center;
+    justify-items: center;
+    gap: 4px 10px;
+  }
+  .seat-play-slot { display: flex; }
+  .play-top { grid-area: top; }
+  .play-left { grid-area: left; justify-self: start; }
+  .play-right { grid-area: right; justify-self: end; }
+  .play-bottom { grid-area: bottom; }
+  .seat-play-core { grid-area: core; padding: 2px 6px; }
+  .table-play-area { display: none; }
+}
 </style>
 </head>
 <body>
@@ -1430,7 +1518,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Daifugo President</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v004 · Beta by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v005 · Beta by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1503,16 +1591,24 @@ button, select, input, textarea { font: inherit; color: inherit; }
           </div>
 
           <!-- Center Arena -->
-          <div class="center-arena">
-            <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
-            <div id="tablePlayArea" class="table-play-area" aria-label="Current lead play"></div>
-            <div id="centerMeta" class="center-meta"></div>
-            <div id="reviewBanner" class="review-banner" hidden>
-              <span data-text="reviewBanner">Review mode · use ↶ / ↷ to step</span>
-              <button id="exitReviewBtn" type="button" class="mini-btn" data-text="exitReview">Back to Result</button>
+          <div class="center-arena" id="centerArena">
+            <div class="seat-play-grid" aria-label="Table plays by seat">
+              <div id="seatPlayTop" class="seat-play-slot play-top" aria-label="Top player play"></div>
+              <div id="seatPlayLeft" class="seat-play-slot play-left" aria-label="Left player play"></div>
+              <div class="seat-play-core">
+                <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+                <div id="tablePlayArea" class="table-play-area" aria-label="Current lead play"></div>
+                <div id="centerMeta" class="center-meta"></div>
+                <div id="reviewBanner" class="review-banner" hidden>
+                  <span data-text="reviewBanner">Review mode · use ↶ / ↷ to step</span>
+                  <button id="exitReviewBtn" type="button" class="mini-btn" data-text="exitReview">Back to Result</button>
+                </div>
+                <div id="exchangeBanner" class="exchange-banner" hidden></div>
+                <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
+              </div>
+              <div id="seatPlayRight" class="seat-play-slot play-right" aria-label="Right player play"></div>
+              <div id="seatPlayBottom" class="seat-play-slot play-bottom" aria-label="Your play"></div>
             </div>
-            <div id="exchangeBanner" class="exchange-banner" hidden></div>
-            <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
           </div>
 
           <!-- Puzzle Goal Banner -->
@@ -1709,6 +1805,13 @@ button, select, input, textarea { font: inherit; color: inherit; }
               <option value="dark" data-text="feltDark">Low-Glare Dark</option>
             </select>
           </label>
+          <label class="field-check"><span data-text="aiSpeed">AI speed</span>
+            <select id="helpAiSpeedSelect" class="ctrl-select">
+              <option value="slow" data-text="speedSlow">Slow (1.4s)</option>
+              <option value="normal" data-text="speedNormal">Normal (0.9s)</option>
+              <option value="fast" data-text="speedFast">Fast (0.45s)</option>
+            </select>
+          </label>
           <label class="switch-row"><input id="helpFourColor" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
         </div>
         <div class="shell-theme-group">
@@ -1764,7 +1867,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
         <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=daifugo&amp;v=v004&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion / wish</a>
-        <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
   </dialog>
@@ -1939,7 +2042,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v004';
+const RELEASE = 'v005';
 </script>
 <script>
 /*
@@ -2134,6 +2237,10 @@ const RELEASE = 'v004';
     feltLinen: 'Warm Linen',
     feltNavy: 'Deep Navy',
     feltDark: 'Low-Glare Dark',
+    aiSpeed: 'AI speed',
+    speedSlow: 'Slow (1.4s)',
+    speedNormal: 'Normal (0.9s)',
+    speedFast: 'Fast (0.45s)',
     fourColor: '4-Color suits (colorblind-friendly)',
     applyStart: 'Apply & Start',
     cancel: 'Cancel',
@@ -2401,6 +2508,10 @@ const RELEASE = 'v004';
     feltLinen: '暖麻米',
     feltNavy: '深海軍藍',
     feltDark: '低對比暗色',
+    aiSpeed: '電腦出牌速度',
+    speedSlow: '慢（1.4秒）',
+    speedNormal: '適中（0.9秒）',
+    speedFast: '快（0.45秒）',
     fourColor: '四色花色（色盲友善）',
     applyStart: '套用並開局',
     cancel: '取消',
@@ -2605,6 +2716,10 @@ const RELEASE = 'v004';
     feltLinen: '暖麻米',
     feltNavy: '深海军蓝',
     feltDark: '低对比暗色',
+    aiSpeed: '电脑出牌速度',
+    speedSlow: '慢（1.4秒）',
+    speedNormal: '适中（0.9秒）',
+    speedFast: '快（0.45秒）',
     fourColor: '四色花色（色盲友善）',
     applyStart: '应用并开局',
     copy: '复制',
@@ -7157,8 +7272,34 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
     const c2 = document.getElementById('helpFourColor');
     if (c1) c1.checked = app.prefs.fourColor;
     if (c2) c2.checked = app.prefs.fourColor;
+    const sp = document.getElementById('helpAiSpeedSelect');
+    if (sp) sp.value = app.prefs.aiSpeed || 'normal';
     applyShellTheme();
     renderAll();
+  }
+
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, pass: 950 },
+    normal: { play: 900,  pass: 650 },
+    fast:   { play: 450,  pass: 320 }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[app.prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (app.aiTimer && app.aiPendingRun) {
+      const fn = app.aiPendingRun;
+      clearAiTimer();
+      fn();
+      return true;
+    }
+    return false;
   }
 
   // Round Lifecycle
@@ -7167,6 +7308,8 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
       clearTimeout(app.aiTimer);
       app.aiTimer = null;
     }
+    app.aiPendingRun = null;
+    setAiWaitingFlag(false);
   }
 
   function pushSnapshot(st) {
@@ -7405,7 +7548,13 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
       const seat = st.currentTurn;
       const epoch = st.controllerEpoch || 0;
       const turnSeq = st.seq || 0;
-      app.aiTimer = setTimeout(() => {
+      const timing = currentSpeedTiming();
+      const lastEntry = st.moveLog && st.moveLog.length ? st.moveLog[st.moveLog.length - 1] : null;
+      const delay = (lastEntry && lastEntry.type === 'pass') ? timing.pass : timing.play;
+      const runMove = () => {
+        app.aiTimer = null;
+        app.aiPendingRun = null;
+        setAiWaitingFlag(false);
         if (!app.state || app.state.phase !== 'playing' || app.state.currentTurn !== seat) return;
         if ((app.state.controllerEpoch || 0) !== epoch || (app.state.seq || 0) !== turnSeq) return;
         const vis = Core.buildVisibleState(app.state, seat);
@@ -7415,7 +7564,10 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
           const ev = res.events && res.events.length ? res.events[res.events.length - 1].type : (res.state.lastEvent ? res.state.lastEvent.type : null);
           commitNewState(res.state, ev);
         }
-      }, app.playMode === 'solo' ? 420 : 320);
+      };
+      app.aiPendingRun = runMove;
+      setAiWaitingFlag(true);
+      app.aiTimer = setTimeout(runMove, delay);
     }
   }
 
@@ -7874,6 +8026,28 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
     }
   }
 
+  function getCurrentTrickSeatPlays(st) {
+    const plays = {};
+    let latestSeat = -1;
+    if (!st || !st.tablePlay || !Array.isArray(st.moveLog)) return { plays, latestSeat };
+    for (let i = st.moveLog.length - 1; i >= 0; i--) {
+      const ev = st.moveLog[i];
+      if (!ev) continue;
+      if (ev.type === 'clear' || ev.type === 'cut8' || ev.type === 'spade3_clear') break;
+      if (ev.type === 'play' && Array.isArray(ev.cards) && ev.cards.length) {
+        if (!plays[ev.seat]) plays[ev.seat] = { pass: false, cards: ev.cards };
+        if (latestSeat === -1) latestSeat = ev.seat;
+      } else if (ev.type === 'pass') {
+        if (!plays[ev.seat]) plays[ev.seat] = { pass: true, cards: [] };
+      }
+    }
+    if (st.tableOwner >= 0) latestSeat = st.tableOwner;
+    if (st.tablePlay.cards.length && !plays[st.tableOwner]) {
+      plays[st.tableOwner] = { pass: false, cards: st.tablePlay.cards };
+    }
+    return { plays, latestSeat };
+  }
+
   function renderCenter() {
     const st = app.state;
     const tb = document.getElementById('turnBanner');
@@ -7882,6 +8056,42 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
     const reviewBanner = document.getElementById('reviewBanner');
     const exBanner = document.getElementById('exchangeBanner');
     if (reviewBanner) reviewBanner.hidden = !app.isReviewing;
+
+    // Desktop per-seat physical play zones
+    const trick = getCurrentTrickSeatPlays(st);
+    const opps = mapOpponentSlots();
+    const posToId = { oppLeft: 'seatPlayLeft', oppTop: 'seatPlayTop', oppRight: 'seatPlayRight' };
+    const slotMap = [{ id: 'seatPlayBottom', seat: app.activeViewerSeat }];
+    for (const o of opps) {
+      if (posToId[o.pos]) slotMap.push({ id: posToId[o.pos], seat: o.seat });
+    }
+    ['seatPlayTop', 'seatPlayLeft', 'seatPlayRight', 'seatPlayBottom'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.replaceChildren(); el.classList.remove('is-latest', 'is-older'); }
+    });
+    for (const sm of slotMap) {
+      const slot = document.getElementById(sm.id);
+      if (!slot) continue;
+      const entry = trick.plays[sm.seat];
+      if (!entry) continue;
+      if (entry.pass) {
+        const chip = document.createElement('span');
+        chip.className = 'play-pass-chip';
+        chip.textContent = tr('pass');
+        slot.append(chip);
+      } else if (entry.cards.length) {
+        slot.classList.add(trick.latestSeat === sm.seat ? 'is-latest' : 'is-older');
+        const box = document.createElement('div');
+        box.className = 'seat-play-cards';
+        for (const cid of entry.cards) {
+          const w = document.createElement('span');
+          w.className = 'pcard-wrap';
+          w.innerHTML = Cards.renderCardSVG(cid, { fourColor: app.prefs.fourColor });
+          box.append(w);
+        }
+        slot.append(box);
+      }
+    }
 
     if (st.phase === 'exchange' && st.pendingExchange) {
       const pair = getActiveExchangePairForSeat(app.activeViewerSeat);
@@ -9117,6 +9327,20 @@ for (const [__l, __e] of Object.entries({"en":{"p2pLobbyTitle":"Online Lobby","s
       savePrefs();
       applyAppearance();
     });
+    const spSel = document.getElementById('helpAiSpeedSelect');
+    if (spSel) {
+      spSel.addEventListener('change', ev => {
+        app.prefs.aiSpeed = ev.target.value;
+        savePrefs();
+      });
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', ev => {
+        if (ev.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     document.getElementById('helpFourColor').addEventListener('change', ev => {
       app.prefs.fourColor = ev.target.checked;
       savePrefs();
